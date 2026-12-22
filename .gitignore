@@ -1,0 +1,26 @@
+# Ortam ve gizli anahtarlar (ASLA commit edilmez)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python ve sanal ortam
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Yerel veri tabanları
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE ve sistem dosyaları
+.vscode/
+.idea/
+.DS_Store

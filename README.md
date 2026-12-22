@@ -9,6 +9,24 @@
 - **[Rol ve Sorumluluk Dağılımı](docs/ROLES.md)** — Üye bazlı esas roller, geliştirici sorumlulukları ve GitHub kanıt kuralları.
 - **[4 Haftalık Zaman Çizelgesi ve Görev Planı](docs/TIMELINE_AND_TASKS.md)** — Haftalık iş paketleri (P3-01 – P3-24), sorumlular, beklenen çıktılar ve doğrulama ölçütleri.
 
+## Hızlı Kurulum ve Çalıştırma (Python 3.12+)
+
+```bash
+# 1. Ortam şablonunu kopyalayın (gerçek anahtarları asla commit etmeyin)
+cp .env.example .env
+
+# 2. Sanal ortam oluşturun ve paketleri yükleyin (uv veya standart venv)
+uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
+# Alternatif (uv yoksa):
+# python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+
+# 3. Testleri çalıştırın
+.venv/bin/pytest -v
+
+# 4. Geliştirme sunucusunu başlatın ([http://127.0.0.1:8000](http://127.0.0.1:8000))
+.venv/bin/uvicorn app.main:app --reload
+```
+
 ## Temel Çalışma Kuralları
 1. **Her iş GitHub’da izlenebilir olmalıdır:** Yapılan her görev için ilgili Issue, commit ve Pull Request (PR) bağlantısı bireysel katkının zorunlu kanıtıdır.
 2. **Herkes yazılım geliştiricidir:** Her üye esas rolünün yanında aktif kod geliştirme sorumluluğu üstlenir.

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h2>Sistem Durumu</h2>
+  <p>Uygulama iskeleti çalışıyor. Ekran tasarımları (P3-06 / P3-09), veri tabanı şeması (P3-07), deterministik kural motoru (P3-10) ve AI öneri akışı (P3-13) ilgili haftalarda eklenecektir.</p>
+  <ul>
+    <li><strong>Sağlık Kontrolü:</strong> <a href="/health">/health</a></li>
+    <li><strong>API Durumu:</strong> <a href="/api/status">/api/status</a></li>
+    <li><strong>OpenAPI Dokümanı:</strong> <a href="/docs">/docs</a></li>
+  </ul>
+  <p class="notice">{{ notice }}</p>
+</section>
+{% endblock %}
