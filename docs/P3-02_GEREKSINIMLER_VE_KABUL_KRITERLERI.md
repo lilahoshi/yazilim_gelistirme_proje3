@@ -97,11 +97,11 @@ Sistemin temel tasarım ilkesi **akademik kuralların doğrulanması ile yapay z
 - **Beklenen Sonuç (Then):** Öneri içeriği, gerekçesi, sürüm/zaman bilgisi ve kullanıcının son kararı veri tabanında saklanır ve geçmiş listesinde doğru durum etiketiyle görüntülenir.
 - **Doğrulama Yöntemi:** Veri tabanı kalıcılık testi + arayüz akış testi.
 
-### AC-08 — Gizlilik, Gizli Anahtar Güvenliği ve Duyarlı Arayüz (`NFR-01`, `NFR-02`, `NFR-03`)
-- **Ön Koşul (Given):** Proje reposu, seed verileri ve çalışan web uygulaması hazırdır.
-- **Eylem (When):** Repo gizli bilgi/kişisel veri taramasından geçirilir ve uygulama hem masaüstü hem mobil görünümde açılır.
-- **Beklenen Sonuç (Then):** Repoda gerçek API anahtarı veya gerçek öğrenci kişisel verisi bulunmaz; `.env` dosyası commit edilmemiştir; temel formlar ve planlama ekranı mobil ve masaüstünde bozulmadan kullanılır.
-- **Doğrulama Yöntemi:** Güvenlik/gizlilik kontrol listesi (`P3-20`) + responsive arayüz kontrolü.
+### AC-08 — Temiz Kurulum, Gizlilik, Gizli Anahtar Güvenliği ve Duyarlı Arayüz (`NFR-01`, `NFR-02`, `NFR-03`)
+- **Ön Koşul (Given):** Proje reposu, kurulum talimatları (`README.md`), sentetik seed verileri ve çalışan web uygulaması hazırdır.
+- **Eylem (When):** Uygulama temiz bir ortamda örnek/seed veriyle kurulup çalıştırılır; repo gizli bilgi/kişisel veri taramasından geçirilir ve uygulama hem masaüstü hem mobil görünümde açılır.
+- **Beklenen Sonuç (Then):** Uygulama temiz kurulumda örnek/seed veriyle sorunsuz açılıp çalışır; repoda gerçek API anahtarı veya gerçek öğrenci kişisel verisi bulunmaz; `.env` dosyası commit edilmemiştir; temel formlar ve planlama ekranı mobil ve masaüstünde bozulmadan kullanılır.
+- **Doğrulama Yöntemi:** Temiz kurulum/seed kontrolü (`P3-19`, `P3-21`), güvenlik/gizlilik kontrol listesi (`P3-20`) ve responsive arayüz kontrolü.
 
 ---
 
