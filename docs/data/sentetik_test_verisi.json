@@ -1,0 +1,130 @@
+{
+  "aciklama": "Proje 3 (P3-03) sentetik ve anonim test veri seti. Gerçek öğrenci verisi veya resmi kurum mevzuatı içermez.",
+  "varsayilan_kurallar": {
+    "max_akts_donem": 30,
+    "gecerli_tamamlama_durumu": "tamamlandi",
+    "gecerli_tamamlama_sonucu": "gecti"
+  },
+  "donemler": [
+    { "id": 1, "yil": "2025-2026", "ad": "Bahar" },
+    { "id": 2, "yil": "2026-2027", "ad": "Güz" }
+  ],
+  "dersler": [
+    { "id": 1, "kod": "BIL101", "ad": "Programlamaya Giriş", "akts": 6, "onkosul": null, "zaman_dilimi": "PZT-09:00" },
+    { "id": 2, "kod": "MAT101", "ad": "Matematik I", "akts": 6, "onkosul": null, "zaman_dilimi": "SAL-09:00" },
+    { "id": 3, "kod": "BIL102", "ad": "Nesne Yönelimli Programlama", "akts": 6, "onkosul": "BIL101", "zaman_dilimi": "CAR-09:00" },
+    { "id": 4, "kod": "BIL201", "ad": "Veri Yapıları", "akts": 6, "onkosul": "BIL101", "zaman_dilimi": "PZT-13:00" },
+    { "id": 5, "kod": "BIL202", "ad": "Veri Tabanı Yönetim Sistemleri", "akts": 6, "onkosul": "BIL102", "zaman_dilimi": "SAL-13:00" },
+    { "id": 6, "kod": "BIL204", "ad": "Ayrık Matematik", "akts": 5, "onkosul": "MAT101", "zaman_dilimi": "PER-09:00" },
+    { "id": 7, "kod": "BIL301", "ad": "Algoritmalar", "akts": 6, "onkosul": "BIL201", "zaman_dilimi": "CAR-13:00" },
+    { "id": 8, "kod": "BIL302", "ad": "Yazılım Mühendisliği", "akts": 6, "onkosul": "BIL202", "zaman_dilimi": "PER-13:00" },
+    { "id": 9, "kod": "BIL305", "ad": "Makine Öğrenmesine Giriş", "akts": 6, "onkosul": "BIL201", "zaman_dilimi": "CUM-09:00" },
+    { "id": 10, "kod": "BIL308", "ad": "Bilgisayar Ağları ve Güvenlik", "akts": 6, "onkosul": "BIL201", "zaman_dilimi": "CUM-13:00" },
+    { "id": 11, "kod": "BIL401", "ad": "Bitirme Projesi Tasarımı", "akts": 10, "onkosul": "BIL302", "zaman_dilimi": "PZT-15:00" },
+    { "id": 12, "kod": "SEC201", "ad": "Teknik İletişim ve Etik", "akts": 4, "onkosul": null, "zaman_dilimi": "SAL-13:00" }
+  ],
+  "ogrenciler": [
+    {
+      "id": 1,
+      "takma_ad": "ogrenci_01",
+      "seviye": "2. Sınıf",
+      "hedef": "Veri Bilimi ve Yapay Zekâ"
+    },
+    {
+      "id": 2,
+      "takma_ad": "ogrenci_02",
+      "seviye": "1. Sınıf",
+      "hedef": "Web ve Yazılım Mühendisliği"
+    },
+    {
+      "id": 3,
+      "takma_ad": "ogrenci_03",
+      "seviye": "3. Sınıf",
+      "hedef": "Siber Güvenlik ve Ağ Sistemleri"
+    },
+    {
+      "id": 4,
+      "takma_ad": "ogrenci_04",
+      "seviye": "2. Sınıf",
+      "hedef": "Mobil Uygulama Geliştirme"
+    }
+  ],
+  "ders_kayitlari": [
+    { "ogrenci_takma_ad": "ogrenci_01", "ders_kodu": "BIL101", "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_01", "ders_kodu": "MAT101", "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_01", "ders_kodu": "BIL102", "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL101", "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "MAT101", "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL102", "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL201", "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL202", "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_04", "ders_kodu": "BIL101", "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_04", "ders_kodu": "MAT101", "durum": "basarisiz", "sonuc": "kaldi" }
+  ],
+  "test_senaryolari": [
+    {
+      "test_id": "T-01",
+      "aciklama": "Geçerli dönem planı (tüm ön koşullar tamam, AKTS <= 30, çakışma yok)",
+      "ogrenci_takma_ad": "ogrenci_01",
+      "secilen_dersler": ["BIL201", "BIL202", "BIL204"],
+      "beklenen_gecerli": true,
+      "beklenen_kurallar": []
+    },
+    {
+      "test_id": "T-02",
+      "aciklama": "Ön koşulu tamamlanmamış ders seçimi (AC-02)",
+      "ogrenci_takma_ad": "ogrenci_02",
+      "secilen_dersler": ["BIL201"],
+      "beklenen_gecerli": false,
+      "beklenen_kurallar": ["K-02"]
+    },
+    {
+      "test_id": "T-03",
+      "aciklama": "Maksimum dönem AKTS sınırının aşılması (33/30 AKTS, AC-03)",
+      "ogrenci_takma_ad": "ogrenci_03",
+      "secilen_dersler": ["BIL301", "BIL302", "BIL305", "BIL308", "BIL204", "SEC201"],
+      "beklenen_gecerli": false,
+      "beklenen_kurallar": ["K-03"]
+    },
+    {
+      "test_id": "T-04",
+      "aciklama": "Aynı zaman diliminde çakışan iki ders seçimi (SAL-13:00)",
+      "ogrenci_takma_ad": "ogrenci_01",
+      "secilen_dersler": ["BIL202", "SEC201"],
+      "beklenen_gecerli": false,
+      "beklenen_kurallar": ["K-04"]
+    },
+    {
+      "test_id": "T-05",
+      "aciklama": "Katalogda bulunmayan geçersiz ders kodu (AC-05)",
+      "ogrenci_takma_ad": "ogrenci_01",
+      "secilen_dersler": ["BIL201", "BIL999"],
+      "beklenen_gecerli": false,
+      "beklenen_kurallar": ["K-01"]
+    },
+    {
+      "test_id": "T-06",
+      "aciklama": "Aynı dersin planda mükerrer seçilmesi",
+      "ogrenci_takma_ad": "ogrenci_01",
+      "secilen_dersler": ["BIL201", "BIL201"],
+      "beklenen_gecerli": false,
+      "beklenen_kurallar": ["K-05"]
+    },
+    {
+      "test_id": "T-07",
+      "aciklama": "Daha önce başarıyla geçilmiş dersin tekrar seçilmesi",
+      "ogrenci_takma_ad": "ogrenci_01",
+      "secilen_dersler": ["BIL101", "BIL201"],
+      "beklenen_gecerli": false,
+      "beklenen_kurallar": ["K-06"]
+    },
+    {
+      "test_id": "T-08",
+      "aciklama": "Ön koşul dersinden kalmış öğrencinin bağımlı dersi seçmesi",
+      "ogrenci_takma_ad": "ogrenci_04",
+      "secilen_dersler": ["BIL204"],
+      "beklenen_gecerli": false,
+      "beklenen_kurallar": ["K-02"]
+    }
+  ]
+}
