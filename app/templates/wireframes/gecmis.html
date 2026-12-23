@@ -1,0 +1,35 @@
+{% extends "wireframes/_layout.html" %}
+{% block screen %}
+<section class="card">
+  <h2>Akademik Geçmiş</h2>
+  <div class="wf-filters">
+    <span class="wf-chip active">Tümü</span>
+    <span class="wf-chip">Tamamlanan</span>
+    <span class="wf-chip">Başarısız</span>
+    <span class="wf-chip">Planlanan</span>
+  </div>
+  <div class="wf-table-wrap">
+    <table class="wf-table">
+      <thead><tr><th>Kod</th><th>Ders</th><th>AKTS</th><th>Durum</th></tr></thead>
+      <tbody>
+        {% for r in b.records %}
+        <tr>
+          <td>{{ r.ders_kodu }}</td>
+          <td>{{ r.ders.ad }}</td>
+          <td>{{ r.ders.akts }}</td>
+          <td><span class="wf-tag {% if r.sonuc == 'gecti' %}wf-tag-ok{% else %}wf-tag-bad{% endif %}">{{ r.durum }} / {{ r.sonuc }}</span></td>
+        </tr>
+        {% endfor %}
+        {% for c in plan.courses %}
+        <tr class="wf-planned">
+          <td>{{ c.kod }}</td><td>{{ c.ad }}</td><td>{{ c.akts }}</td>
+          <td><span class="wf-tag">planlandı</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p>Toplam tamamlanan: <strong>{{ b.completed_ects }} AKTS</strong></p>
+  <a href="/wireframe/plan" class="wf-btn">Dönem planına git →</a>
+</section>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "wireframes/_layout.html" %}
+{% block screen %}
+<section class="card">
+  <h2>AI Ders Önerisi</h2>
+  <p class="wf-muted">Girdi: hedef = “{{ b.student.hedef }}”, tamamlanan dersler = {{ b.completed|sort|join(', ') }}</p>
+
+  {% if ai_available %}
+  <div class="wf-split">
+    <div>
+      <h3>Önerilen Dersler</h3>
+      <ul class="wf-list">
+        {% for c in suggestion.courses %}<li><strong>{{ c.kod }}</strong> {{ c.ad }} <small>{{ c.akts }} AKTS</small></li>{% endfor %}
+      </ul>
+      <p>{{ suggestion.total_ects }} / {{ suggestion.max_ects }} AKTS</p>
+    </div>
+    <div>
+      <h3>Gerekçe</h3>
+      <p class="wf-placeholder">Veri bilimi hedefi için Veri Yapıları (BIL201) algoritma ve makine öğrenmesi derslerinin ön koşuludur. Ayrık Matematik (BIL204) matematiksel temeli güçlendirir…</p>
+      <h3>Kural Motoru Kontrolü</h3>
+      {% if suggestion.valid %}
+      <p class="wf-ok">✓ Öneri kurallara uygun</p>
+      {% else %}
+      <ul class="wf-alerts">{% for w in suggestion.warnings %}<li>⚠ {{ w }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+  </div>
+
+  <p class="notice">{{ notice }}</p>
+
+  <div class="wf-actions">
+    <button class="wf-btn" type="button">✓ Kabul et ve plana ekle</button>
+    <button class="wf-btn wf-btn-secondary" type="button">✎ Düzenle</button>
+    <button class="wf-btn wf-btn-danger" type="button">✕ Reddet</button>
+  </div>
+  <textarea class="wf-input" rows="2" placeholder="Geri bildiriminiz (isteğe bağlı)…" aria-label="Geri bildirim"></textarea>
+  <p class="wf-muted">Model: (örnek) · Kararınız öneri geçmişine kaydedilir.</p>
+  <p><a href="/wireframe/oneri?durum=kapali" class="wf-link">Servis kapalıyken nasıl görünür? →</a></p>
+  {% else %}
+  <div class="wf-fallback">
+    <h3>AI servisine şu anda ulaşılamıyor</h3>
+    <p>Planınızı manuel olarak oluşturmaya devam edebilirsiniz; kural kontrolü AI olmadan çalışmaya devam eder.</p>
+    <div class="wf-actions">
+      <a class="wf-btn" href="/wireframe/plan">Manuel planlamaya dön</a>
+      <a class="wf-btn wf-btn-secondary" href="/wireframe/oneri">Tekrar dene</a>
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h3>Öneri Geçmişi</h3>
+  <table class="wf-table">
+    <thead><tr><th>Tarih</th><th>Öneri</th><th>Karar</th></tr></thead>
+    <tbody>
+      <tr><td>— örnek —</td><td>BIL201, BIL204, SEC201</td><td><span class="wf-tag">bekliyor</span></td></tr>
+      <tr><td>— örnek —</td><td>BIL201, BIL305</td><td><span class="wf-tag wf-tag-bad">reddedildi</span></td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}

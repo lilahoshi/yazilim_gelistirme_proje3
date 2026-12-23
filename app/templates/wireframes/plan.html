@@ -1,0 +1,47 @@
+{% extends "wireframes/_layout.html" %}
+{% block screen %}
+<div class="wf-split">
+  <section class="card">
+    <h2>Ders Kataloğu</h2>
+    <p class="wf-muted">Dönem: 2026-2027 Güz</p>
+    <input class="wf-input" type="search" placeholder="Ders ara (kod veya ad)…" aria-label="Ders ara">
+    <ul class="wf-list">
+      {% for kod, d in b.catalog.items() %}
+      <li>
+        <label>
+          <input type="checkbox" {% if kod in plan.codes %}checked{% endif %} {% if kod in b.completed %}disabled{% endif %}>
+          <strong>{{ kod }}</strong> {{ d.ad }}
+        </label>
+        <small>{{ d.akts }} AKTS · {{ d.zaman_dilimi }}{% if d.onkosul %} · ön koşul: {{ d.onkosul }}{% endif %}{% if kod in b.completed %} · <em>tamamlandı</em>{% endif %}</small>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Seçilen Dersler</h2>
+    <div class="wf-meter" role="img" aria-label="AKTS doluluk">
+      <div class="wf-meter-fill {% if plan.total_ects > plan.max_ects %}over{% endif %}"
+           style="width: {{ [plan.total_ects * 100 // plan.max_ects, 100]|min }}%"></div>
+    </div>
+    <p><strong>{{ plan.total_ects }} / {{ plan.max_ects }} AKTS</strong></p>
+    <ul class="wf-list">
+      {% for c in plan.courses %}<li><strong>{{ c.kod }}</strong> {{ c.ad }} <small>{{ c.akts }} AKTS</small></li>{% endfor %}
+    </ul>
+
+    <h3>Kural Kontrolü <small class="wf-muted">(AI kullanılmaz)</small></h3>
+    {% if plan.valid %}
+    <p class="wf-ok">✓ Plan geçerli</p>
+    {% else %}
+    <ul class="wf-alerts">
+      {% for w in plan.warnings %}<li>⚠ {{ w }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    <div class="wf-actions">
+      <button class="wf-btn" type="button">Planı kaydet</button>
+      <a class="wf-btn wf-btn-secondary" href="/wireframe/oneri">AI önerisi al</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

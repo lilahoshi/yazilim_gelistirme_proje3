@@ -1,0 +1,36 @@
+{% extends "wireframes/_layout.html" %}
+{% block screen %}
+<div class="wf-grid">
+  <section class="card">
+    <h2>Merhaba, {{ b.student.takma_ad }}</h2>
+    <dl class="wf-dl">
+      <dt>Seviye</dt><dd>{{ b.student.seviye }}</dd>
+      <dt>Hedef</dt><dd>{{ b.student.hedef }} <a href="#" class="wf-link">düzenle</a></dd>
+    </dl>
+  </section>
+
+  <section class="card wf-stat">
+    <span class="wf-stat-num">{{ b.completed_ects }}</span>
+    <span>Tamamlanan AKTS</span>
+    <a href="/wireframe/gecmis" class="wf-link">Akademik geçmiş →</a>
+  </section>
+
+  <section class="card">
+    <h3>Taslak Dönem Planı</h3>
+    <p>{{ plan.courses|length }} ders · {{ plan.total_ects }}/{{ plan.max_ects }} AKTS</p>
+    {% if plan.valid %}
+    <p class="wf-ok">✓ Kural kontrolünden geçti</p>
+    {% else %}
+    <p class="wf-warn">⚠ {{ plan.warnings|length }} kural uyarısı var</p>
+    {% endif %}
+    <a href="/wireframe/plan" class="wf-btn">Planı düzenle</a>
+  </section>
+
+  <section class="card">
+    <h3>Son AI Önerisi</h3>
+    <p class="wf-placeholder">BIL201, BIL204, SEC201 — “Veri bilimi hedefi için Veri Yapıları temel…”</p>
+    <p><span class="wf-tag">Durum: bekliyor</span></p>
+    <a href="/wireframe/oneri" class="wf-btn wf-btn-secondary">Öneriyi incele</a>
+  </section>
+</div>
+{% endblock %}

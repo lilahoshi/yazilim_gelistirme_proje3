@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/wireframe.css">{% endblock %}
+{% block content %}
+<div class="wf-banner">WIREFRAME — P3-06 prototip ekranı · Veriler sentetiktir (ogrenci_01)</div>
+<nav class="wf-nav" aria-label="Ekranlar">
+  <a href="/wireframe/" class="{% if active == '' %}active{% endif %}">Akış</a>
+  {% for slug, title, us in screens %}
+  <a href="/wireframe/{{ slug }}" class="{% if active == slug %}active{% endif %}">{{ title }}</a>
+  {% endfor %}
+</nav>
+{% block screen %}{% endblock %}
+{% endblock %}

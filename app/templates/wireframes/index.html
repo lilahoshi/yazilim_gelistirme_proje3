@@ -1,0 +1,32 @@
+{% extends "wireframes/_layout.html" %}
+{% block screen %}
+<section class="card">
+  <h2>Ekran Akışı</h2>
+  <p>Öğrenci akışı soldan sağa ilerler; danışman ayrı bir girişten öğrenci seçerek aynı bilgileri salt okunur görür.</p>
+  <div class="wf-flow">
+    {% for slug, title, us in screens if slug != 'danisman' %}
+    <a class="wf-flow-step" href="/wireframe/{{ slug }}">
+      <strong>{{ loop.index }}. {{ title }}</strong>
+      <small>{{ us }}</small>
+    </a>
+    {% if not loop.last %}<span class="wf-arrow" aria-hidden="true">→</span>{% endif %}
+    {% endfor %}
+  </div>
+  <div class="wf-flow wf-flow-alt">
+    <a class="wf-flow-step" href="/wireframe/danisman"><strong>Danışman Görünümü</strong><small>US-05</small></a>
+    <span class="wf-arrow" aria-hidden="true">→</span>
+    <span class="wf-flow-step wf-muted"><strong>Öğrenci geçmişi + plan + AI öneri geçmişi</strong><small>salt okunur</small></span>
+  </div>
+  <h3>Ekran listesi</h3>
+  <table class="wf-table">
+    <thead><tr><th>Ekran</th><th>Amaç</th><th>Hikâye</th></tr></thead>
+    <tbody>
+      <tr><td>Öğrenci Panosu</td><td>Hedef, tamamlanan AKTS, taslak plan ve son AI önerisi özeti</td><td>US-01</td></tr>
+      <tr><td>Akademik Geçmiş</td><td>Tamamlanan / başarısız / planlanan dersler</td><td>US-01</td></tr>
+      <tr><td>Dönem Planı</td><td>Ders seçimi, AKTS sayacı, kural uyarıları (AI olmadan)</td><td>US-01, US-02</td></tr>
+      <tr><td>AI Önerisi</td><td>Gerekçe, uyarı, kabul / ret / düzenle; servis kapalıysa fallback (<a href="/wireframe/oneri?durum=kapali">örnek</a>)</td><td>US-03, US-04</td></tr>
+      <tr><td>Danışman Görünümü</td><td>Öğrenci listesi, seçili öğrencinin planı ve öneri geçmişi</td><td>US-05</td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -9,6 +9,7 @@
 - **[Rol ve Sorumluluk Dağılımı](docs/ROLES.md)** — Üye bazlı esas roller, geliştirici sorumlulukları ve GitHub kanıt kuralları.
 - **[4 Haftalık Zaman Çizelgesi ve Görev Planı](docs/TIMELINE_AND_TASKS.md)** — Haftalık iş paketleri (P3-01 – P3-24), sorumlular, beklenen çıktılar ve doğrulama ölçütleri.
 - **[MVP Kapsamı ve AI Maliyet / Risk Planı](docs/MVP_VE_RISK_PLANI.md)** — Zorunlu çekirdek kapsam, Ollama seçimi ve teknik risk kaydı.
+- **[Wireframe ve Ekran Akışı (P3-06)](docs/P3-06_WIREFRAME_VE_EKRAN_AKISI.md)** — Öğrenci, planlama, AI öneri ve danışman ekranlarının mobil/masaüstü prototipleri (`/wireframe/`).
 
 ## Hızlı Kurulum ve Çalıştırma (Python 3.12+)
 
