@@ -7,6 +7,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.ai.advisor import ADVISORY_NOTICE
 from app.api.routes import router as api_router
+from app.ui.wireframes import router as wireframe_router
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -18,6 +19,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 app.include_router(api_router)
+app.include_router(wireframe_router)
 
 
 @app.get("/", response_class=HTMLResponse)

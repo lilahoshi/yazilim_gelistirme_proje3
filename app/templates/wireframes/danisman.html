@@ -1,0 +1,40 @@
+{% extends "wireframes/_layout.html" %}
+{% block screen %}
+<div class="wf-split wf-split-narrow">
+  <section class="card">
+    <h2>Öğrenciler</h2>
+    <ul class="wf-list wf-select-list">
+      {% for s in students %}
+      <li class="{% if s.student.takma_ad == b.student.takma_ad %}active{% endif %}">
+        <strong>{{ s.student.takma_ad }}</strong>
+        <small>{{ s.student.seviye }} · {{ s.student.hedef }}</small>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>{{ b.student.takma_ad }} <small class="wf-muted">salt okunur</small></h2>
+    <p>Hedef: {{ b.student.hedef }} · Tamamlanan: {{ b.completed_ects }} AKTS</p>
+
+    <h3>Taslak Dönem Planı</h3>
+    <ul class="wf-list">
+      {% for c in plan.courses %}<li><strong>{{ c.kod }}</strong> {{ c.ad }} <small>{{ c.akts }} AKTS</small></li>{% endfor %}
+    </ul>
+    {% if not plan.valid %}
+    <ul class="wf-alerts">{% for w in plan.warnings %}<li>⚠ {{ w }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <h3>AI Öneri Geçmişi</h3>
+    <table class="wf-table">
+      <thead><tr><th>Öneri</th><th>Öğrenci kararı</th></tr></thead>
+      <tbody>
+        <tr><td>BIL201, BIL204, SEC201</td><td><span class="wf-tag">bekliyor</span></td></tr>
+        <tr><td>BIL201, BIL305</td><td><span class="wf-tag wf-tag-bad">reddedildi</span></td></tr>
+      </tbody>
+    </table>
+
+    <textarea class="wf-input" rows="2" placeholder="Danışman notu (isteğe bağlı)…" aria-label="Danışman notu"></textarea>
+  </section>
+</div>
+{% endblock %}
