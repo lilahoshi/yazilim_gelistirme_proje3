@@ -149,3 +149,14 @@ def test_all_synthetic_scenarios_t01_to_t08():
             f"{scenario['test_id']} kural uyuşmazlığı: beklenen={scenario['beklenen_kurallar']}, "
             f"gerçek={res.rule_codes}"
         )
+
+
+def test_synthetic_records_have_valid_term_ids():
+    """Issue #22: Sentetik ders kayıtlarının tamamı geçerli bir donem_id içermelidir."""
+    data = _load_synthetic_data()
+    valid_term_ids = {t["id"] for t in data["donemler"]}
+    assert data["ders_kayitlari"]
+    for rec in data["ders_kayitlari"]:
+        assert "donem_id" in rec and rec["donem_id"] is not None
+        assert rec["donem_id"] in valid_term_ids
+

@@ -39,7 +39,7 @@ Ollama yerel makinede çalışsa dahi **savunma derinliği (defense in depth)** 
 | :--- | :---: | :--- | :--- |
 | **Akademik Hedef & Seviye** | **Evet** | `hedef` (ör. `"Veri Bilimi ve Yapay Zekâ"`), `seviye` (ör. `2`) | Derslerin öğrenci profiline uygun seçilmesi ve gerekçelendirilmesi için zorunlu. |
 | **Tamamlanan Ders Kodları** | **Evet** | `tamamlanan_dersler` (yalnızca ders kodları: `["BIL101", "MAT101"]`) | Ön koşul ve tekrar eden ders bilgisini modele bağlam olarak vermek için. |
-| **İzinli Ders Kataloğu** | **Evet** | `katalog` (`kod`, `ad`, `akts`, `onkosullar`, `zaman_dilimi`) | Modelin katalog dışı ders uydurmasını (halüsinasyon) azaltmak için. |
+| **İzinli Ders Kataloğu** | **Evet** | `aday_katalog` (`kod`, `ad`, `akts`, `onkosullar`, `zaman_dilimi`) | Modelin katalog dışı ders uydurmasını (halüsinasyon) azaltmak için. |
 | **Dönem Kısıtı** | **Evet** | `donem` (`yil`, `ad`), `max_akts` (`30`) | Önerinin AKTS sınırına yakın üretilmesi için. |
 | **Kimlik ve İletişim Bilgileri** | **HAYIR** | Gerçek ad-soyad, TCKN, gerçek öğrenci no, e-posta, telefon, IP adresi | Sistemde hiç tutulmaz; asla AI'ye gönderilmez (`NFR-03`). |
 | **Takma Ad / İç ID'ler** | **HAYIR** | `ogrenci_id`, `takma_ad`, `plan_id` | Modelin öneri üretmek için kullanıcı kimliğine ihtiyacı yoktur. |
