@@ -11,6 +11,11 @@
   <header class="ust">
     <div class="ust-ic">
       <a class="marka" href="/pano{% if student %}?ogrenci_id={{ student.id }}{% endif %}">Ders Planlama</a>
+      <nav class="menu" aria-label="Ekranlar">
+        {% for slug, name in [("pano", "Pano"), ("gecmis", "Akademik geçmiş")] %}
+        <a href="/{{ slug }}{% if student %}?ogrenci_id={{ student.id }}{% endif %}" {% if active == slug %}aria-current="page"{% endif %}>{{ name }}</a>
+        {% endfor %}
+      </nav>
       {% if students %}
       <form class="ogrenci-sec" method="get">
         <label for="ogrenci-sec">Öğrenci</label>

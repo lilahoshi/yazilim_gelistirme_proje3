@@ -40,6 +40,10 @@ ul { padding: 0; list-style: none; }
 .ust-ic, .sayfa, .alt { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: 1.5rem; }
 .ust-ic { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; }
 .marka { color: inherit; font-size: 1.1rem; font-weight: 650; text-decoration: none; }
+.menu { display: flex; align-self: stretch; gap: 0.25rem; margin-right: auto; margin-left: 1rem; }
+.menu a { display: flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border-block: 3px solid transparent; color: #c5d6d1; text-decoration: none; }
+.menu a:hover { color: #fff; }
+.menu a[aria-current] { border-bottom-color: #6fd0b8; color: #fff; font-weight: 600; }
 .ogrenci-sec { display: flex; align-items: center; gap: 0.6rem; min-width: 0; font-size: 0.9rem; }
 .ogrenci-sec select {
   min-width: 0; max-width: 14rem; min-height: 44px; padding: 0 0.6rem;
@@ -110,6 +114,28 @@ ul { padding: 0; list-style: none; }
 .ad small { display: block; color: var(--soluk); font-size: 0.85rem; }
 .akts { color: var(--soluk); font-size: 0.9rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
+/* Akademik geçmiş */
+.sayfa-bas h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.02em; }
+.sayfa-bas p { margin-top: 0.35rem; color: var(--soluk); overflow-wrap: anywhere; }
+.sayfa-bas strong { color: var(--murekkep); }
+.filtreler { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0 1.25rem; }
+.filtreler a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.9rem; border: 1px solid #a9c4bd; border-radius: 8px; background: var(--yuzey); color: var(--murekkep); text-decoration: none; }
+.filtreler a:hover { background: var(--vurgu-acik); }
+.filtreler a[aria-current] { border-color: var(--vurgu); background: var(--vurgu); color: #fff; font-weight: 600; }
+.filtreler span { opacity: 0.75; font-variant-numeric: tabular-nums; }
+.donem { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.5rem; }
+.donem + .donem { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 2px solid var(--cizgi); }
+.donem h2 { font-size: 1.1rem; font-weight: 650; }
+.donem-bas p { margin-top: 0.25rem; color: var(--soluk); font-size: 0.9rem; }
+.donem .dersler { margin-top: 0; }
+.donem .dersler li:first-child { padding-top: 0; border-top: 0; }
+.kayit-sag { display: flex; align-items: center; gap: 0.9rem; }
+.kayit-sag .etiket { min-width: 7rem; text-align: center; }
+.etiket-devam_ediyor { background: #fff0cc; color: #6b4a00; }
+.etiket-basarisiz { background: var(--sorun-acik); color: #7c2414; }
+.etiket-tamamlandi { background: var(--vurgu-acik); color: var(--vurgu-koyu); }
+.etiket-planlandi { background: var(--yuzey); box-shadow: inset 0 0 0 1px #8fa39e; }
+
 /* Düğme ve form */
 .dugme {
   min-height: 44px; padding: 0 1.1rem; border: 1px solid var(--vurgu); border-radius: 8px;
@@ -138,7 +164,17 @@ dialog small { margin-top: 0.3rem; color: var(--soluk); }
   .iki-kolon { grid-template-columns: minmax(0, 1fr); }
 }
 
+@media (max-width: 680px) {
+  .ust-ic { flex-wrap: wrap; column-gap: 1rem; row-gap: 0; padding-top: 0.6rem; }
+  .menu { order: 3; width: 100%; margin: 0.25rem 0 0; }
+  .menu a:first-child { padding-left: 0; }
+  .donem { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+}
+
 @media (max-width: 560px) {
+  .sayfa-bas h1 { font-size: 1.75rem; }
+  .kayit-sag { flex-direction: column-reverse; align-items: flex-end; justify-content: flex-end; gap: 0.3rem; }
+  .kayit-sag .etiket { min-width: 0; }
   .ust-ic, .sayfa, .alt { padding-inline: 1rem; }
   .sayfa { padding-block: 1.5rem 2rem; }
   .ogrenci-sec label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

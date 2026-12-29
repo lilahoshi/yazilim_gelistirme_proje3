@@ -1,5 +1,7 @@
 """P3-09 — Gerçek veri tabanına bağlı ekranların testleri."""
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
@@ -150,3 +152,74 @@ def test_term_and_slot_helpers():
     assert slot_label(None) == "Saati belirsiz"
     assert slot_label("online") == "online"
     assert weekly_schedule([{"kod": "X", "zaman_dilimi": None}]) == []
+
+
+def _gecmis(client, alias, **params):
+    resp = client.get("/gecmis", params={"ogrenci_id": _student_id(client, alias), **params})
+    assert resp.status_code == 200
+    return resp.text
+
+
+def _listed_codes(text):
+    return re.findall(r'<span class="kod">(\w+)</span>', text)
+
+
+def test_history_groups_records_by_term_newest_first(client):
+    _save_plan(client, "ogrenci_01", ["BIL201", "BIL204"])
+    text = _gecmis(client, "ogrenci_01")
+    assert re.findall(r"<h2>(.*?)</h2>", text) == [
+        "2026-2027 Güz",
+        "2025-2026 Bahar",
+        "2025-2026 Güz",
+    ]
+    assert _listed_codes(text) == ["BIL201", "BIL204", "BIL102", "BIL101", "MAT101"]
+    assert "11 AKTS planlandı" in text and "12 AKTS geçildi" in text
+    assert "<strong>18 AKTS</strong> tamamlandı" in text
+
+
+def test_history_filters_by_each_status(client):
+    sid = _student_id(client, "ogrenci_04")
+    client.post(f"/api/students/{sid}/records", json={"ders_kodu": "BIL102", "durum": "devam_ediyor"})
+    _save_plan(client, "ogrenci_04", ["BIL201"])
+    expected = {
+        "tamamlandi": ["BIL101"],
+        "devam_ediyor": ["BIL102"],
+        "basarisiz": ["MAT101"],
+        "planlandi": ["BIL201"],
+    }
+    for status, codes in expected.items():
+        assert _listed_codes(_gecmis(client, "ogrenci_04", durum=status)) == codes
+    assert "AKTS geçildi" not in _gecmis(client, "ogrenci_04", durum="basarisiz")
+    text = _gecmis(client, "ogrenci_04")
+    assert "Tümü <span>4</span>" in text
+    assert "Dönemi belirtilmemiş" in text  # BIL102 dönemsiz eklendi
+    assert len(_listed_codes(_gecmis(client, "ogrenci_04", durum="gecersiz"))) == 4
+
+
+def test_failing_grade_is_not_shown_as_completed(client):
+    sid = _student_id(client, "ogrenci_02")
+    resp = client.post(
+        f"/api/students/{sid}/records",
+        json={"ders_kodu": "MAT101", "durum": "tamamlandi", "sonuc": "FF"},
+    )
+    assert resp.status_code == 201, resp.text
+    text = _gecmis(client, "ogrenci_02", durum="basarisiz")
+    assert _listed_codes(text) == ["MAT101"] and "Not: FF" in text
+    assert "<dt>ders tekrar edilecek</dt><dd>1</dd>" in _pano(client, "ogrenci_02")
+
+
+def test_history_does_not_repeat_planned_course_once_recorded(client):
+    _save_plan(client, "ogrenci_01", ["BIL102"], year=2025, term="bahar")
+    assert _listed_codes(_gecmis(client, "ogrenci_01")).count("BIL102") == 1
+
+
+def test_history_empty_states_and_unknown_student(client):
+    assert "henüz ders kaydı veya planı yok" in _gecmis(client, "ogrenci_02")
+    assert "Tüm dersleri göster" in _gecmis(client, "ogrenci_01", durum="basarisiz")
+    assert client.get("/gecmis", params={"ogrenci_id": 9999}).status_code == 404
+
+
+def test_menu_keeps_selected_student(client):
+    sid = _student_id(client, "ogrenci_03")
+    assert f'href="/gecmis?ogrenci_id={sid}"' in _pano(client, "ogrenci_03")
+    assert f'href="/pano?ogrenci_id={sid}"' in _gecmis(client, "ogrenci_03")
