@@ -107,11 +107,13 @@ def run_seed():
                 )
 
         # Dönemler
+        donemler = {}
+
         for item in data["donemler"]:
 
             donem_adi = item["ad"].lower().replace("ü", "u")
 
-            get_or_create(
+            donem = get_or_create(
                 db,
                 Donem,
                 yil=int(item["yil"].split("-")[0]),
@@ -123,15 +125,19 @@ def run_seed():
                 }
             )
 
+            donemler[item["id"]] = donem.id
+
         # Ders kayıtları
         for item in data["ders_kayitlari"]:
+
+            donem_id = donemler.get(item.get("donem_id"))
 
             get_or_create(
                 db,
                 DersKaydi,
                 ogrenci_id=ogrenciler[item["ogrenci_takma_ad"]],
                 ders_id=dersler[item["ders_kodu"]],
-                donem_id=None,
+                donem_id=donem_id,
                 defaults={
                     "durum": item["durum"],
                     "sonuc": item["sonuc"]

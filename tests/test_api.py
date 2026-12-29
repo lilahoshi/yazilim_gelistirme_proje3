@@ -118,13 +118,16 @@ def _load_synthetic_via_api(client: TestClient) -> dict[str, dict]:
 
     for rec in data["ders_kayitlari"]:
         sid = students_by_alias[rec["ogrenci_takma_ad"]]["id"]
+        payload = {
+            "ders_kodu": rec["ders_kodu"],
+            "durum": rec["durum"],
+            "sonuc": rec["sonuc"],
+        }
+        if rec.get("donem_id") is not None:
+            payload["donem_id"] = terms_by_id[rec["donem_id"]]["id"]
         resp = client.post(
             f"/api/students/{sid}/records",
-            json={
-                "ders_kodu": rec["ders_kodu"],
-                "durum": rec["durum"],
-                "sonuc": rec["sonuc"],
-            },
+            json=payload,
         )
         assert resp.status_code == 201, resp.text
 

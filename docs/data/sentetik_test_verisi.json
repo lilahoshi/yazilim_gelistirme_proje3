@@ -7,7 +7,8 @@
   },
   "donemler": [
     { "id": 1, "yil": "2025-2026", "ad": "Bahar" },
-    { "id": 2, "yil": "2026-2027", "ad": "Güz" }
+    { "id": 2, "yil": "2026-2027", "ad": "Güz" },
+    { "id": 3, "yil": "2025-2026", "ad": "Güz" }
   ],
   "dersler": [
     { "id": 1, "kod": "BIL101", "ad": "Programlamaya Giriş", "akts": 6, "onkosul": null, "zaman_dilimi": "PZT-09:00" },
@@ -50,16 +51,16 @@
     }
   ],
   "ders_kayitlari": [
-    { "ogrenci_takma_ad": "ogrenci_01", "ders_kodu": "BIL101", "durum": "tamamlandi", "sonuc": "gecti" },
-    { "ogrenci_takma_ad": "ogrenci_01", "ders_kodu": "MAT101", "durum": "tamamlandi", "sonuc": "gecti" },
-    { "ogrenci_takma_ad": "ogrenci_01", "ders_kodu": "BIL102", "durum": "tamamlandi", "sonuc": "gecti" },
-    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL101", "durum": "tamamlandi", "sonuc": "gecti" },
-    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "MAT101", "durum": "tamamlandi", "sonuc": "gecti" },
-    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL102", "durum": "tamamlandi", "sonuc": "gecti" },
-    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL201", "durum": "tamamlandi", "sonuc": "gecti" },
-    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL202", "durum": "tamamlandi", "sonuc": "gecti" },
-    { "ogrenci_takma_ad": "ogrenci_04", "ders_kodu": "BIL101", "durum": "tamamlandi", "sonuc": "gecti" },
-    { "ogrenci_takma_ad": "ogrenci_04", "ders_kodu": "MAT101", "durum": "basarisiz", "sonuc": "kaldi" }
+    { "ogrenci_takma_ad": "ogrenci_01", "ders_kodu": "BIL101", "donem_id": 3, "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_01", "ders_kodu": "MAT101", "donem_id": 3, "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_01", "ders_kodu": "BIL102", "donem_id": 1, "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL101", "donem_id": 3, "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "MAT101", "donem_id": 3, "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL102", "donem_id": 3, "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL201", "donem_id": 1, "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_03", "ders_kodu": "BIL202", "donem_id": 1, "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_04", "ders_kodu": "BIL101", "donem_id": 3, "durum": "tamamlandi", "sonuc": "gecti" },
+    { "ogrenci_takma_ad": "ogrenci_04", "ders_kodu": "MAT101", "donem_id": 3, "durum": "basarisiz", "sonuc": "kaldi" }
   ],
   "test_senaryolari": [
     {
