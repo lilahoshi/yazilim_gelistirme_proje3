@@ -1,10 +1,9 @@
 """
-P3-08 — İzole 3NF CRUD Veri Erişim Katmanı (Leyla Kurt)
+P3-08 — P3-07 ORM Modelleri Üzerinde 3NF CRUD Veri Erişim Katmanı (Leyla Kurt)
 
-Hilal'in P3-07 görevi (app/db/models.py, app/db/seed.py) henüz birleştirilmediği
-için merge çakışmasını önlemek amacıyla kendi izole SQLAlchemy Core MetaData()
-tanımını kullanır. Tablolar docs/er-diyagrami.md (P3-04) ve 2. hafta şema
-hizalama kararlarıyla birebir uyumludur.
+`app/db/models.py` (P3-07 — Hilal Akça) içindeki tek ortak SQLAlchemy ORM
+şemasını (`Base.metadata`) kullanır; böylece seed, API uçları ve veri tabanı
+testleri birebir aynı 10 tablolu 3NF şeması üzerinde çalışır.
 """
 
 from __future__ import annotations
@@ -12,25 +11,21 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import (
-    Boolean,
-    CheckConstraint,
-    Column,
-    DateTime,
-    ForeignKey,
-    Integer,
-    MetaData,
-    String,
-    Table,
-    UniqueConstraint,
-    delete,
-    insert,
-    select,
-    text,
-    update,
-)
+from sqlalchemy import delete, insert, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
+from app.db.database import Base
+from app.db.models import (
+    Ders,
+    DersKaydi,
+    DersOnkosul,
+    Donem,
+    DonemPlani,
+    DonemPlaniDetay,
+    Hedef,
+    Ogrenci,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -55,99 +50,14 @@ class ValidationDomainError(Exception):
         self.validation = validation
 
 
-# ---------------------------------------------------------------------------
-# İzole 3NF Tablo Şeması (P3-04 hizalı)
-# ---------------------------------------------------------------------------
-
-api_metadata = MetaData()
-
-ogrenci_tbl = Table(
-    "ogrenci",
-    api_metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("takma_ad", String(50), nullable=False, unique=True),
-    Column("seviye", Integer, nullable=False),
-    Column("olusturma_tarihi", DateTime(timezone=True), nullable=False),
-)
-
-hedef_tbl = Table(
-    "hedef",
-    api_metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("ogrenci_id", Integer, ForeignKey("ogrenci.id", ondelete="CASCADE"), nullable=False),
-    Column("aciklama", String(255), nullable=False),
-    Column("aktif", Boolean, nullable=False, default=True),
-)
-
-ders_tbl = Table(
-    "ders",
-    api_metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("kod", String(20), nullable=False, unique=True),
-    Column("ad", String(100), nullable=False),
-    Column("akts", Integer, nullable=False),
-    Column("zaman_dilimi", String(30), nullable=True),
-    CheckConstraint("akts > 0", name="ck_ders_akts_positive"),
-)
-
-ders_onkosul_tbl = Table(
-    "ders_onkosul",
-    api_metadata,
-    Column("ders_id", Integer, ForeignKey("ders.id", ondelete="CASCADE"), primary_key=True),
-    Column("onkosul_ders_id", Integer, ForeignKey("ders.id", ondelete="RESTRICT"), primary_key=True),
-    CheckConstraint("ders_id <> onkosul_ders_id", name="ck_onkosul_not_self"),
-)
-
-donem_tbl = Table(
-    "donem",
-    api_metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("yil", Integer, nullable=False),
-    Column("ad", String(20), nullable=False),
-    Column("max_akts", Integer, nullable=False),
-    UniqueConstraint("yil", "ad", name="uq_donem_yil_ad"),
-    CheckConstraint("max_akts > 0", name="ck_donem_max_akts_positive"),
-)
-
-ders_kaydi_tbl = Table(
-    "ders_kaydi",
-    api_metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("ogrenci_id", Integer, ForeignKey("ogrenci.id", ondelete="CASCADE"), nullable=False),
-    Column("ders_id", Integer, ForeignKey("ders.id", ondelete="RESTRICT"), nullable=False),
-    Column("donem_id", Integer, ForeignKey("donem.id", ondelete="RESTRICT"), nullable=True),
-    Column("durum", String(20), nullable=False),
-    Column("sonuc", String(20), nullable=True),
-    UniqueConstraint("ogrenci_id", "ders_id", "donem_id", name="uq_ders_kaydi_ogrenci_ders_donem"),
-)
-
-donem_plani_tbl = Table(
-    "donem_plani",
-    api_metadata,
-    Column("id", Integer, primary_key=True, autoincrement=True),
-    Column("ogrenci_id", Integer, ForeignKey("ogrenci.id", ondelete="CASCADE"), nullable=False),
-    Column("donem_id", Integer, ForeignKey("donem.id", ondelete="RESTRICT"), nullable=False),
-    Column("durum", String(20), nullable=False),
-    Column("olusturma_tarihi", DateTime(timezone=True), nullable=False),
-    UniqueConstraint("ogrenci_id", "donem_id", name="uq_donem_plani_ogrenci_donem"),
-)
-
-donem_plani_detay_tbl = Table(
-    "donem_plani_detay",
-    api_metadata,
-    Column("plan_id", Integer, ForeignKey("donem_plani.id", ondelete="CASCADE"), primary_key=True),
-    Column("ders_id", Integer, ForeignKey("ders.id", ondelete="RESTRICT"), primary_key=True),
-)
-
-
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
 def ensure_api_schema(db: Session) -> None:
-    """API tablolarını idempotent olarak oluşturur ve SQLite FK kontrolünü açar."""
+    """P3-07 ORM tablolarını idempotent olarak oluşturur ve SQLite FK kontrolünü açar."""
     bind = db.get_bind()
-    api_metadata.create_all(bind=bind)
+    Base.metadata.create_all(bind=bind)
     if bind.dialect.name == "sqlite":
         db.execute(text("PRAGMA foreign_keys = ON"))
 
@@ -163,60 +73,54 @@ class AcademicRepository:
     # Öğrenciler & Hedefler
     # -----------------------------------------------------------------------
 
-    def _serialize_student(self, row: Any) -> dict[str, Any]:
-        goals = (
-            self.db.execute(
-                select(hedef_tbl)
-                .where(hedef_tbl.c.ogrenci_id == row.id)
-                .order_by(hedef_tbl.c.aktif.desc(), hedef_tbl.c.id.desc())
-            )
-            .mappings()
-            .all()
-        )
+    def _serialize_student(self, student: Ogrenci) -> dict[str, Any]:
+        goals = self.db.scalars(
+            select(Hedef)
+            .where(Hedef.ogrenci_id == student.id)
+            .order_by(Hedef.aktif.desc(), Hedef.id.desc())
+        ).all()
         goal_list = [
-            {"id": g["id"], "aciklama": g["aciklama"], "aktif": bool(g["aktif"])}
+            {"id": g.id, "aciklama": g.aciklama, "aktif": bool(g.aktif)}
             for g in goals
         ]
         active_goal = next((g["aciklama"] for g in goal_list if g["aktif"]), None)
         return {
-            "id": row.id,
-            "takma_ad": row.takma_ad,
-            "seviye": row.seviye,
+            "id": student.id,
+            "takma_ad": student.takma_ad,
+            "seviye": student.seviye,
             "hedef": active_goal,
             "hedefler": goal_list,
-            "olusturma_tarihi": row.olusturma_tarihi,
+            "olusturma_tarihi": student.olusturma_tarihi,
         }
 
     def list_students(self) -> list[dict[str, Any]]:
-        rows = self.db.execute(select(ogrenci_tbl).order_by(ogrenci_tbl.c.id)).all()
+        rows = self.db.scalars(select(Ogrenci).order_by(Ogrenci.id)).all()
         return [self._serialize_student(r) for r in rows]
 
     def get_student(self, student_id: int) -> dict[str, Any]:
-        row = self.db.execute(
-            select(ogrenci_tbl).where(ogrenci_tbl.c.id == student_id)
-        ).first()
-        if not row:
+        student = self.db.scalar(select(Ogrenci).where(Ogrenci.id == student_id))
+        if not student:
             raise NotFoundError(f"Öğrenci bulunamadı: id={student_id}")
-        return self._serialize_student(row)
+        return self._serialize_student(student)
 
     def create_student(self, takma_ad: str, seviye: int, hedef: str | None) -> dict[str, Any]:
         try:
-            res = self.db.execute(
-                insert(ogrenci_tbl).values(
-                    takma_ad=takma_ad,
-                    seviye=seviye,
-                    olusturma_tarihi=_utc_now(),
-                )
+            student = Ogrenci(
+                takma_ad=takma_ad,
+                seviye=seviye,
+                olusturma_tarihi=_utc_now(),
             )
-            student_id = int(res.inserted_primary_key[0])
+            self.db.add(student)
+            self.db.flush()
             if hedef:
-                self.db.execute(
-                    insert(hedef_tbl).values(
-                        ogrenci_id=student_id,
+                self.db.add(
+                    Hedef(
+                        ogrenci_id=student.id,
                         aciklama=hedef,
                         aktif=True,
                     )
                 )
+            student_id = int(student.id)
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
@@ -233,20 +137,20 @@ class AcademicRepository:
         try:
             if student_fields:
                 self.db.execute(
-                    update(ogrenci_tbl)
-                    .where(ogrenci_tbl.c.id == student_id)
+                    update(Ogrenci)
+                    .where(Ogrenci.id == student_id)
                     .values(**student_fields)
                 )
             if "hedef" in updates:
                 new_goal = updates["hedef"]
                 self.db.execute(
-                    update(hedef_tbl)
-                    .where(hedef_tbl.c.ogrenci_id == student_id, hedef_tbl.c.aktif.is_(True))
+                    update(Hedef)
+                    .where(Hedef.ogrenci_id == student_id, Hedef.aktif.is_(True))
                     .values(aktif=False)
                 )
                 if new_goal:
-                    self.db.execute(
-                        insert(hedef_tbl).values(
+                    self.db.add(
+                        Hedef(
                             ogrenci_id=student_id,
                             aciklama=new_goal,
                             aktif=True,
@@ -260,7 +164,7 @@ class AcademicRepository:
 
     def delete_student(self, student_id: int) -> None:
         self.get_student(student_id)
-        self.db.execute(delete(ogrenci_tbl).where(ogrenci_tbl.c.id == student_id))
+        self.db.execute(delete(Ogrenci).where(Ogrenci.id == student_id))
         self.db.commit()
 
     # -----------------------------------------------------------------------
@@ -269,55 +173,54 @@ class AcademicRepository:
 
     def _get_prereq_map(self) -> dict[int, list[str]]:
         stmt = (
-            select(ders_onkosul_tbl.c.ders_id, ders_tbl.c.kod)
-            .join(ders_tbl, ders_tbl.c.id == ders_onkosul_tbl.c.onkosul_ders_id)
-            .order_by(ders_tbl.c.kod)
+            select(DersOnkosul.ders_id, Ders.kod)
+            .join(Ders, Ders.id == DersOnkosul.onkosul_ders_id)
+            .order_by(Ders.kod)
         )
         mapping: dict[int, list[str]] = {}
-        for row in self.db.execute(stmt).all():
-            mapping.setdefault(row.ders_id, []).append(row.kod)
+        for ders_id, kod in self.db.execute(stmt).all():
+            mapping.setdefault(ders_id, []).append(kod)
         return mapping
 
-    def _serialize_course(self, row: Any, prereq_map: dict[int, list[str]]) -> dict[str, Any]:
-        prereqs = prereq_map.get(row.id, [])
+    def _serialize_course(self, course: Ders, prereq_map: dict[int, list[str]]) -> dict[str, Any]:
+        prereqs = prereq_map.get(course.id, [])
         return {
-            "id": row.id,
-            "kod": row.kod,
-            "ad": row.ad,
-            "akts": row.akts,
-            "zaman_dilimi": row.zaman_dilimi,
+            "id": course.id,
+            "kod": course.kod,
+            "ad": course.ad,
+            "akts": course.akts,
+            "zaman_dilimi": course.zaman_dilimi,
             "onkosul": prereqs[0] if prereqs else None,
             "onkosullar": prereqs,
         }
 
     def list_courses(self) -> list[dict[str, Any]]:
         prereq_map = self._get_prereq_map()
-        rows = self.db.execute(select(ders_tbl).order_by(ders_tbl.c.kod)).all()
+        rows = self.db.scalars(select(Ders).order_by(Ders.kod)).all()
         return [self._serialize_course(r, prereq_map) for r in rows]
 
     def get_course_catalog(self) -> dict[str, dict[str, Any]]:
         return {c["kod"]: c for c in self.list_courses()}
 
     def get_course(self, course_id: int) -> dict[str, Any]:
-        row = self.db.execute(select(ders_tbl).where(ders_tbl.c.id == course_id)).first()
-        if not row:
+        course = self.db.scalar(select(Ders).where(Ders.id == course_id))
+        if not course:
             raise NotFoundError(f"Ders bulunamadı: id={course_id}")
-        return self._serialize_course(row, self._get_prereq_map())
+        return self._serialize_course(course, self._get_prereq_map())
 
     def get_course_by_code(self, kod: str) -> dict[str, Any] | None:
-        row = self.db.execute(select(ders_tbl).where(ders_tbl.c.kod == kod.upper())).first()
-        if not row:
+        course = self.db.scalar(select(Ders).where(Ders.kod == kod.upper()))
+        if not course:
             return None
-        return self._serialize_course(row, self._get_prereq_map())
+        return self._serialize_course(course, self._get_prereq_map())
 
     def _resolve_prereq_ids(self, course_id: int, prereq_codes: list[str]) -> list[int]:
         if not prereq_codes:
             return []
-        rows = (
-            self.db.execute(select(ders_tbl.c.id, ders_tbl.c.kod).where(ders_tbl.c.kod.in_(prereq_codes)))
-            .all()
-        )
-        code_to_id = {r.kod: r.id for r in rows}
+        rows = self.db.execute(
+            select(Ders.id, Ders.kod).where(Ders.kod.in_(prereq_codes))
+        ).all()
+        code_to_id = {kod: cid for cid, kod in rows}
         missing = [c for c in prereq_codes if c not in code_to_id]
         if missing:
             raise ValidationDomainError(f"Ön koşul dersi katalogda bulunamadı: {', '.join(missing)}")
@@ -335,20 +238,18 @@ class AcademicRepository:
         onkosullar: list[str],
     ) -> dict[str, Any]:
         try:
-            res = self.db.execute(
-                insert(ders_tbl).values(
-                    kod=kod,
-                    ad=ad,
-                    akts=akts,
-                    zaman_dilimi=zaman_dilimi,
-                )
+            course = Ders(
+                kod=kod,
+                ad=ad,
+                akts=akts,
+                zaman_dilimi=zaman_dilimi,
             )
-            course_id = int(res.inserted_primary_key[0])
+            self.db.add(course)
+            self.db.flush()
+            course_id = int(course.id)
             prereq_ids = self._resolve_prereq_ids(course_id, onkosullar)
             for pid in prereq_ids:
-                self.db.execute(
-                    insert(ders_onkosul_tbl).values(ders_id=course_id, onkosul_ders_id=pid)
-                )
+                self.db.add(DersOnkosul(ders_id=course_id, onkosul_ders_id=pid))
             self.db.commit()
         except ValidationDomainError:
             self.db.rollback()
@@ -366,7 +267,7 @@ class AcademicRepository:
         try:
             if course_fields:
                 self.db.execute(
-                    update(ders_tbl).where(ders_tbl.c.id == course_id).values(**course_fields)
+                    update(Ders).where(Ders.id == course_id).values(**course_fields)
                 )
             if "onkosullar" in updates:
                 new_codes = updates["onkosullar"]
@@ -374,11 +275,9 @@ class AcademicRepository:
                 if effective_kod in new_codes:
                     raise ValidationDomainError("Bir ders kendisini ön koşul olarak alamaz.")
                 prereq_ids = self._resolve_prereq_ids(course_id, new_codes)
-                self.db.execute(delete(ders_onkosul_tbl).where(ders_onkosul_tbl.c.ders_id == course_id))
+                self.db.execute(delete(DersOnkosul).where(DersOnkosul.ders_id == course_id))
                 for pid in prereq_ids:
-                    self.db.execute(
-                        insert(ders_onkosul_tbl).values(ders_id=course_id, onkosul_ders_id=pid)
-                    )
+                    self.db.add(DersOnkosul(ders_id=course_id, onkosul_ders_id=pid))
             self.db.commit()
         except ValidationDomainError:
             self.db.rollback()
@@ -391,7 +290,7 @@ class AcademicRepository:
     def delete_course(self, course_id: int) -> None:
         self.get_course(course_id)
         try:
-            self.db.execute(delete(ders_tbl).where(ders_tbl.c.id == course_id))
+            self.db.execute(delete(Ders).where(Ders.id == course_id))
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
@@ -403,32 +302,30 @@ class AcademicRepository:
     # Dönemler
     # -----------------------------------------------------------------------
 
-    def _serialize_term(self, row: Any) -> dict[str, Any]:
+    def _serialize_term(self, term: Donem) -> dict[str, Any]:
         return {
-            "id": row.id,
-            "yil": row.yil,
-            "ad": row.ad,
-            "max_akts": row.max_akts,
+            "id": term.id,
+            "yil": term.yil,
+            "ad": term.ad,
+            "max_akts": term.max_akts,
         }
 
     def list_terms(self) -> list[dict[str, Any]]:
-        rows = self.db.execute(
-            select(donem_tbl).order_by(donem_tbl.c.yil, donem_tbl.c.ad)
-        ).all()
+        rows = self.db.scalars(select(Donem).order_by(Donem.yil, Donem.ad)).all()
         return [self._serialize_term(r) for r in rows]
 
     def get_term(self, term_id: int) -> dict[str, Any]:
-        row = self.db.execute(select(donem_tbl).where(donem_tbl.c.id == term_id)).first()
-        if not row:
+        term = self.db.scalar(select(Donem).where(Donem.id == term_id))
+        if not term:
             raise NotFoundError(f"Dönem bulunamadı: id={term_id}")
-        return self._serialize_term(row)
+        return self._serialize_term(term)
 
     def create_term(self, yil: int, ad: str, max_akts: int) -> dict[str, Any]:
         try:
-            res = self.db.execute(
-                insert(donem_tbl).values(yil=yil, ad=ad, max_akts=max_akts)
-            )
-            term_id = int(res.inserted_primary_key[0])
+            term = Donem(yil=yil, ad=ad, max_akts=max_akts)
+            self.db.add(term)
+            self.db.flush()
+            term_id = int(term.id)
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
@@ -439,9 +336,7 @@ class AcademicRepository:
         self.get_term(term_id)
         try:
             if updates:
-                self.db.execute(
-                    update(donem_tbl).where(donem_tbl.c.id == term_id).values(**updates)
-                )
+                self.db.execute(update(Donem).where(Donem.id == term_id).values(**updates))
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
@@ -451,7 +346,7 @@ class AcademicRepository:
     def delete_term(self, term_id: int) -> None:
         self.get_term(term_id)
         try:
-            self.db.execute(delete(donem_tbl).where(donem_tbl.c.id == term_id))
+            self.db.execute(delete(Donem).where(Donem.id == term_id))
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
@@ -480,19 +375,19 @@ class AcademicRepository:
         self.get_student(student_id)
         stmt = (
             select(
-                ders_kaydi_tbl.c.id,
-                ders_kaydi_tbl.c.ogrenci_id,
-                ders_kaydi_tbl.c.ders_id,
-                ders_tbl.c.kod,
-                ders_tbl.c.ad,
-                ders_tbl.c.akts,
-                ders_kaydi_tbl.c.donem_id,
-                ders_kaydi_tbl.c.durum,
-                ders_kaydi_tbl.c.sonuc,
+                DersKaydi.id,
+                DersKaydi.ogrenci_id,
+                DersKaydi.ders_id,
+                Ders.kod,
+                Ders.ad,
+                Ders.akts,
+                DersKaydi.donem_id,
+                DersKaydi.durum,
+                DersKaydi.sonuc,
             )
-            .join(ders_tbl, ders_tbl.c.id == ders_kaydi_tbl.c.ders_id)
-            .where(ders_kaydi_tbl.c.ogrenci_id == student_id)
-            .order_by(ders_kaydi_tbl.c.id)
+            .join(Ders, Ders.id == DersKaydi.ders_id)
+            .where(DersKaydi.ogrenci_id == student_id)
+            .order_by(DersKaydi.id)
         )
         rows = self.db.execute(stmt).all()
         return [self._serialize_enrollment_row(r) for r in rows]
@@ -500,20 +395,20 @@ class AcademicRepository:
     def get_enrollment(self, student_id: int, record_id: int) -> dict[str, Any]:
         stmt = (
             select(
-                ders_kaydi_tbl.c.id,
-                ders_kaydi_tbl.c.ogrenci_id,
-                ders_kaydi_tbl.c.ders_id,
-                ders_tbl.c.kod,
-                ders_tbl.c.ad,
-                ders_tbl.c.akts,
-                ders_kaydi_tbl.c.donem_id,
-                ders_kaydi_tbl.c.durum,
-                ders_kaydi_tbl.c.sonuc,
+                DersKaydi.id,
+                DersKaydi.ogrenci_id,
+                DersKaydi.ders_id,
+                Ders.kod,
+                Ders.ad,
+                Ders.akts,
+                DersKaydi.donem_id,
+                DersKaydi.durum,
+                DersKaydi.sonuc,
             )
-            .join(ders_tbl, ders_tbl.c.id == ders_kaydi_tbl.c.ders_id)
+            .join(Ders, Ders.id == DersKaydi.ders_id)
             .where(
-                ders_kaydi_tbl.c.id == record_id,
-                ders_kaydi_tbl.c.ogrenci_id == student_id,
+                DersKaydi.id == record_id,
+                DersKaydi.ogrenci_id == student_id,
             )
         )
         row = self.db.execute(stmt).first()
@@ -530,14 +425,14 @@ class AcademicRepository:
     ) -> None:
         # SQLite UNIQUE kısıtı NULL donem_id değerlerini ayrı saydığı için açık kontrol yapılır.
         conds = [
-            ders_kaydi_tbl.c.ogrenci_id == student_id,
-            ders_kaydi_tbl.c.ders_id == course_id,
-            ders_kaydi_tbl.c.donem_id.is_(None) if term_id is None else ders_kaydi_tbl.c.donem_id == term_id,
+            DersKaydi.ogrenci_id == student_id,
+            DersKaydi.ders_id == course_id,
+            DersKaydi.donem_id.is_(None) if term_id is None else DersKaydi.donem_id == term_id,
         ]
         if exclude_record_id is not None:
-            conds.append(ders_kaydi_tbl.c.id != exclude_record_id)
-        existing = self.db.execute(select(ders_kaydi_tbl.c.id).where(*conds)).first()
-        if existing:
+            conds.append(DersKaydi.id != exclude_record_id)
+        existing = self.db.scalar(select(DersKaydi.id).where(*conds))
+        if existing is not None:
             raise ConflictError("Bu öğrenci için aynı ders ve dönem kaydı zaten mevcut.")
 
     def create_enrollment(
@@ -561,7 +456,7 @@ class AcademicRepository:
         self._check_duplicate_enrollment(student_id, course["id"], term_id)
         try:
             res = self.db.execute(
-                insert(ders_kaydi_tbl).values(
+                insert(DersKaydi).values(
                     ogrenci_id=student_id,
                     ders_id=course["id"],
                     donem_id=term_id,
@@ -595,10 +490,10 @@ class AcademicRepository:
         try:
             if updates:
                 self.db.execute(
-                    update(ders_kaydi_tbl)
+                    update(DersKaydi)
                     .where(
-                        ders_kaydi_tbl.c.id == record_id,
-                        ders_kaydi_tbl.c.ogrenci_id == student_id,
+                        DersKaydi.id == record_id,
+                        DersKaydi.ogrenci_id == student_id,
                     )
                     .values(**updates)
                 )
@@ -611,9 +506,9 @@ class AcademicRepository:
     def delete_enrollment(self, student_id: int, record_id: int) -> None:
         self.get_enrollment(student_id, record_id)
         self.db.execute(
-            delete(ders_kaydi_tbl).where(
-                ders_kaydi_tbl.c.id == record_id,
-                ders_kaydi_tbl.c.ogrenci_id == student_id,
+            delete(DersKaydi).where(
+                DersKaydi.id == record_id,
+                DersKaydi.ogrenci_id == student_id,
             )
         )
         self.db.commit()
@@ -622,21 +517,21 @@ class AcademicRepository:
     # Dönem Planları (DonemPlani + DonemPlaniDetay)
     # -----------------------------------------------------------------------
 
-    def _serialize_plan_row(self, row: Any) -> dict[str, Any]:
+    def _serialize_plan_row(self, plan: DonemPlani) -> dict[str, Any]:
         prereq_map = self._get_prereq_map()
-        course_rows = self.db.execute(
-            select(ders_tbl)
-            .join(donem_plani_detay_tbl, donem_plani_detay_tbl.c.ders_id == ders_tbl.c.id)
-            .where(donem_plani_detay_tbl.c.plan_id == row.id)
-            .order_by(ders_tbl.c.kod)
+        course_rows = self.db.scalars(
+            select(Ders)
+            .join(DonemPlaniDetay, DonemPlaniDetay.ders_id == Ders.id)
+            .where(DonemPlaniDetay.plan_id == plan.id)
+            .order_by(Ders.kod)
         ).all()
         courses = [self._serialize_course(c, prereq_map) for c in course_rows]
         return {
-            "id": row.id,
-            "ogrenci_id": row.ogrenci_id,
-            "donem_id": row.donem_id,
-            "durum": row.durum,
-            "olusturma_tarihi": row.olusturma_tarihi,
+            "id": plan.id,
+            "ogrenci_id": plan.ogrenci_id,
+            "donem_id": plan.donem_id,
+            "durum": plan.durum,
+            "olusturma_tarihi": plan.olusturma_tarihi,
             "ders_kodlari": [c["kod"] for c in courses],
             "dersler": courses,
             "toplam_akts": sum(c["akts"] for c in courses),
@@ -647,21 +542,19 @@ class AcademicRepository:
         student_id: int | None = None,
         term_id: int | None = None,
     ) -> list[dict[str, Any]]:
-        stmt = select(donem_plani_tbl)
+        stmt = select(DonemPlani)
         if student_id is not None:
-            stmt = stmt.where(donem_plani_tbl.c.ogrenci_id == student_id)
+            stmt = stmt.where(DonemPlani.ogrenci_id == student_id)
         if term_id is not None:
-            stmt = stmt.where(donem_plani_tbl.c.donem_id == term_id)
-        rows = self.db.execute(stmt.order_by(donem_plani_tbl.c.id)).all()
+            stmt = stmt.where(DonemPlani.donem_id == term_id)
+        rows = self.db.scalars(stmt.order_by(DonemPlani.id)).all()
         return [self._serialize_plan_row(r) for r in rows]
 
     def get_plan(self, plan_id: int) -> dict[str, Any]:
-        row = self.db.execute(
-            select(donem_plani_tbl).where(donem_plani_tbl.c.id == plan_id)
-        ).first()
-        if not row:
+        plan = self.db.scalar(select(DonemPlani).where(DonemPlani.id == plan_id))
+        if not plan:
             raise NotFoundError(f"Dönem planı bulunamadı: id={plan_id}")
-        return self._serialize_plan_row(row)
+        return self._serialize_plan_row(plan)
 
     def create_plan(
         self,
@@ -671,19 +564,17 @@ class AcademicRepository:
         course_ids: list[int],
     ) -> dict[str, Any]:
         try:
-            res = self.db.execute(
-                insert(donem_plani_tbl).values(
-                    ogrenci_id=student_id,
-                    donem_id=term_id,
-                    durum=durum,
-                    olusturma_tarihi=_utc_now(),
-                )
+            plan = DonemPlani(
+                ogrenci_id=student_id,
+                donem_id=term_id,
+                durum=durum,
+                olusturma_tarihi=_utc_now(),
             )
-            plan_id = int(res.inserted_primary_key[0])
+            self.db.add(plan)
+            self.db.flush()
+            plan_id = int(plan.id)
             for cid in course_ids:
-                self.db.execute(
-                    insert(donem_plani_detay_tbl).values(plan_id=plan_id, ders_id=cid)
-                )
+                self.db.add(DonemPlaniDetay(plan_id=plan_id, ders_id=cid))
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
@@ -700,18 +591,16 @@ class AcademicRepository:
         try:
             if durum is not None:
                 self.db.execute(
-                    update(donem_plani_tbl)
-                    .where(donem_plani_tbl.c.id == plan_id)
+                    update(DonemPlani)
+                    .where(DonemPlani.id == plan_id)
                     .values(durum=durum)
                 )
             if course_ids is not None:
                 self.db.execute(
-                    delete(donem_plani_detay_tbl).where(donem_plani_detay_tbl.c.plan_id == plan_id)
+                    delete(DonemPlaniDetay).where(DonemPlaniDetay.plan_id == plan_id)
                 )
                 for cid in course_ids:
-                    self.db.execute(
-                        insert(donem_plani_detay_tbl).values(plan_id=plan_id, ders_id=cid)
-                    )
+                    self.db.add(DonemPlaniDetay(plan_id=plan_id, ders_id=cid))
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
@@ -720,5 +609,5 @@ class AcademicRepository:
 
     def delete_plan(self, plan_id: int) -> None:
         self.get_plan(plan_id)
-        self.db.execute(delete(donem_plani_tbl).where(donem_plani_tbl.c.id == plan_id))
+        self.db.execute(delete(DonemPlani).where(DonemPlani.id == plan_id))
         self.db.commit()

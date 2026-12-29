@@ -46,10 +46,10 @@ def _handle_domain_error(exc: Exception) -> HTTPException:
     if isinstance(exc, ValidationDomainError):
         if exc.validation is not None:
             return HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={"message": exc.message, "validation": exc.validation},
             )
-        return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=exc.message)
+        return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=exc.message)
     raise exc
 
 
