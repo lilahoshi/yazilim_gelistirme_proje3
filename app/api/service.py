@@ -12,6 +12,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.ai.advisor import recommend_courses
 from app.api.repository import AcademicRepository, ValidationDomainError
 from app.config import settings
 from app.rules.validator import (
@@ -284,3 +285,42 @@ class AcademicService:
 
     def delete_plan(self, plan_id: int) -> None:
         self.repo.delete_plan(plan_id)
+
+    # -----------------------------------------------------------------------
+    # AI Öneri Servisi (P3-13 / FR-06, FR-07, FR-09)
+    # -----------------------------------------------------------------------
+
+    def generate_ai_recommendation(
+        self,
+        student_id: int,
+        term_id: int | None = None,
+        goal_override: str | None = None,
+        max_ects: int | None = None,
+    ) -> dict[str, Any]:
+        student = self.repo.get_student(student_id)
+        if term_id is not None:
+            term = self.repo.get_term(term_id)
+            term_year = int(term["yil"])
+            term_name = str(term["ad"])
+            effective_max_ects = int(max_ects if max_ects is not None else term["max_akts"])
+        else:
+            term_year = 2026
+            term_name = "guz"
+            effective_max_ects = int(
+                max_ects if max_ects is not None else settings.max_ects_per_term
+            )
+
+        records = self.repo.list_enrollments(student_id)
+        completed = get_completed_course_codes(records)
+        catalog = self.repo.get_course_catalog()
+        effective_goal = goal_override or student.get("hedef") or "Genel Akademik Gelişim"
+
+        return recommend_courses(
+            student_goal=effective_goal,
+            student_level=int(student["seviye"]),
+            term_year=term_year,
+            term_name=term_name,
+            max_ects=effective_max_ects,
+            completed_courses=completed,
+            course_catalog=catalog,
+        )

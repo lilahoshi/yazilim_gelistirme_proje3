@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 from app.api.repository import ConflictError, NotFoundError, ValidationDomainError
 from app.api.schemas import (
     AcademicHistoryResponse,
+    AIRecommendationRequest,
+    AIRecommendationResponse,
     CourseCreate,
     CourseRead,
     CourseUpdate,
@@ -336,5 +338,23 @@ def delete_plan(plan_id: int, db: Session = Depends(get_db)):
     try:
         AcademicService(db).delete_plan(plan_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
+    except (NotFoundError, ConflictError, ValidationDomainError) as exc:
+        raise _handle_domain_error(exc) from exc
+
+
+# ---------------------------------------------------------------------------
+# AI Öneri Servisi (P3-13 / FR-06, FR-07, FR-09)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/ai/recommend", response_model=AIRecommendationResponse)
+def ai_recommend(payload: AIRecommendationRequest, db: Session = Depends(get_db)):
+    try:
+        return AcademicService(db).generate_ai_recommendation(
+            student_id=payload.ogrenci_id,
+            term_id=payload.donem_id,
+            goal_override=payload.hedef,
+            max_ects=payload.max_akts,
+        )
     except (NotFoundError, ConflictError, ValidationDomainError) as exc:
         raise _handle_domain_error(exc) from exc
