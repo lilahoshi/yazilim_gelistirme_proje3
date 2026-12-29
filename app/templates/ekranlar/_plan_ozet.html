@@ -1,0 +1,42 @@
+{# Ortak plan özeti: pano ve plan ekranı kullanır; plan ekranında seçim değiştikçe yenilenir. #}
+{% set scale = [ozet.toplam, ozet.sinir] | max %}
+<div class="plan-ozet" data-gecerli="{{ 'evet' if ozet.gecerli else 'hayir' }}" data-toplam="{{ ozet.toplam }}" data-sinir="{{ ozet.sinir }}" data-sorun="{{ ozet.ihlaller | length }}">
+  <div class="serit-bas">
+    <span><strong>{{ ozet.toplam }}</strong> / {{ ozet.sinir }} AKTS</span>
+    <span>{% if ozet.toplam > ozet.sinir %}{{ ozet.toplam - ozet.sinir }} AKTS fazla{% elif ozet.toplam == ozet.sinir %}Sınır doldu{% else %}{{ ozet.sinir - ozet.toplam }} AKTS yer var{% endif %}</span>
+  </div>
+  <div class="serit {{ 'serit-asim' if ozet.toplam > ozet.sinir }}" aria-hidden="true">
+    {% for c in ozet.dersler %}<span style="width: {{ (c.akts * 100 / scale) | round(3) }}%" title="{{ c.kod }}">{{ c.akts }}</span>{% endfor %}
+    {% if ozet.toplam > ozet.sinir %}<i style="left: {{ (ozet.sinir * 100 / scale) | round(3) }}%"></i>{% endif %}
+  </div>
+
+  {% if not ozet.gecerli %}
+  <div class="durum durum-sorun">
+    <strong>Düzeltilmesi gereken {{ ozet.ihlaller | length }} sorun var</strong>
+    <ul>{% for v in ozet.ihlaller %}<li>{{ v.message }}</li>{% endfor %}</ul>
+  </div>
+  {% elif ozet.dersler %}
+  <p class="durum durum-tamam">Plan tüm akademik kurallara uyuyor.</p>
+  {% else %}
+  <p class="durum durum-bos">Henüz ders seçilmedi.</p>
+  {% endif %}
+
+  {% if ozet.hafta %}
+  <table class="hafta">
+    <caption>Haftalık program</caption>
+    <thead>
+      <tr><th scope="col"><span class="gizli">Saat</span></th>{% for _, name, short in ozet.gunler %}<th scope="col"><abbr title="{{ name }}">{{ short }}</abbr></th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for row in ozet.hafta %}
+      <tr>
+        <th scope="row">{{ row.saat }}</th>
+        {% for cell in row.gunler %}
+        <td>{% for c in cell %}<span class="ders-kutu {{ 'ders-cakisma' if cell | length > 1 }}" title="{{ c.ad }}">{{ c.kod }}</span>{% endfor %}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>

@@ -1,0 +1,13 @@
+{% extends "ekranlar/_layout.html" %}
+{% block content %}
+<section class="bos-sayfa">
+  {% if students %}
+  <h1>Öğrenci bulunamadı</h1>
+  <p>Bu bağlantıdaki öğrenci kayıtlı değil. Yukarıdaki listeden bir öğrenci seçin.</p>
+  {% else %}
+  <h1>Henüz veri yok</h1>
+  <p>Örnek öğrencileri ve dersleri yüklemek için proje klasöründe şu komutu çalıştırın, sonra sayfayı yenileyin.</p>
+  <pre><code>python -m app.db.seed</code></pre>
+  {% endif %}
+</section>
+{% endblock %}

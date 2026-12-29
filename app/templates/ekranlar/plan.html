@@ -1,0 +1,58 @@
+{% extends "ekranlar/_layout.html" %}
+{% block title %}Dönem planı · {{ student.takma_ad }}{% endblock %}
+{% block content %}
+<div class="plan-bas">
+  <header class="sayfa-bas">
+    <h1>Dönem planı</h1>
+    <p>{{ student.takma_ad }}{% if student.hedef %}<span class="ayrac" aria-hidden="true"></span>Hedef: <strong>{{ student.hedef }}</strong>{% endif %}</p>
+  </header>
+  <form class="donem-sec oto-gonder" method="get" autocomplete="off">
+    <input type="hidden" name="ogrenci_id" value="{{ student.id }}">
+    <label for="donem-sec">Dönem</label>
+    <select id="donem-sec" name="donem_id">
+      {% for t in terms %}<option value="{{ t.id }}" {% if t.id == term.id %}selected{% endif %}>{{ t | donem }}</option>{% endfor %}
+    </select>
+    <noscript><button class="dugme" type="submit">Göster</button></noscript>
+  </form>
+</div>
+<noscript><p class="hata">Ders seçip kaydetmek için tarayıcıda JavaScript açık olmalı.</p></noscript>
+
+<div class="plan-duzen" id="plan" data-ogrenci="{{ student.id }}" data-donem="{{ term.id }}" data-plan="{{ plan.id if plan else '' }}" data-durum="{{ plan.durum if plan else '' }}">
+  <section class="panel" aria-labelledby="katalog-baslik">
+    <header class="panel-bas"><h2 id="katalog-baslik">Dersler</h2></header>
+    <div class="katalog-arac">
+      <input type="search" id="ders-ara" placeholder="Kod veya ad ara" aria-label="Ders ara" autocomplete="off">
+      <label><input type="checkbox" id="yalniz-uygun" autocomplete="off"> Yalnızca alınabilecekler</label>
+    </div>
+    <ul class="katalog">
+      {% for c in courses %}
+      <li data-uygun="{{ 'evet' if c.uygun else 'hayir' }}">
+        <label>
+          <input type="checkbox" name="ders" value="{{ c.kod }}" autocomplete="off" {% if c.kod in selected %}checked{% elif c.gecildi %}disabled{% endif %}>
+          <span class="kod">{{ c.kod }}</span>
+          <span class="ad">{{ c.ad }}<small>{{ c.zaman_dilimi | saat }}{% if c.ipucu %} · <span class="ipucu">{{ c.ipucu }}</span>{% endif %}</small></span>
+          <span class="akts">{{ c.akts }} AKTS</span>
+        </label>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="bos" id="ders-yok" {% if courses %}hidden{% endif %}>Bu aramaya uyan ders yok.</p>
+  </section>
+
+  <section class="panel plan-yan" aria-labelledby="plan-baslik">
+    <header class="panel-bas">
+      <h2 id="plan-baslik">{{ term | donem }} planı</h2>
+      <span class="etiket" id="plan-etiket" hidden></span>
+    </header>
+    <div id="ozet-alani">{% include "ekranlar/_plan_ozet.html" %}</div>
+    <div class="plan-islem">
+      <p id="plan-mesaj" role="status"></p>
+      <div class="dugmeler">
+        <button class="dugme" type="button" id="plan-kaydet" disabled>Planı kaydet</button>
+        <button class="dugme dugme-ikincil" type="button" id="plan-taslak" disabled>Taslak olarak sakla</button>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/plan.js" defer></script>{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "ekranlar/_layout.html" %}
+{% block title %}Akademik geçmiş · {{ student.takma_ad }}{% endblock %}
+{% block content %}
+<header class="sayfa-bas">
+  <h1>Akademik geçmiş</h1>
+  <p>{{ student.takma_ad }}<span class="ayrac" aria-hidden="true"></span><strong>{{ completed_ects }} AKTS</strong> tamamlandı</p>
+</header>
+
+<nav class="filtreler" aria-label="Ders durumuna göre filtrele">
+  {% for code, name, count in filters %}
+  <a href="/gecmis?ogrenci_id={{ student.id }}{% if code %}&amp;durum={{ code }}{% endif %}" {% if code == selected %}aria-current="true"{% endif %}>{{ name }} <span>{{ count }}</span></a>
+  {% endfor %}
+</nav>
+
+<div class="panel">
+  {% for group in groups %}
+  <section class="donem">
+    <header class="donem-bas">
+      <h2>{{ group.etiket }}</h2>
+      {% if group.gecilen_akts and not selected %}<p>{{ group.gecilen_akts }} AKTS geçildi</p>{% endif %}
+      {% if group.planlanan_akts and not selected %}<p>{{ group.planlanan_akts }} AKTS planlandı</p>{% endif %}
+    </header>
+    <ul class="dersler">
+      {% for r in group.dersler %}
+      <li>
+        <span class="kod">{{ r.kod }}</span>
+        <span class="ad">{{ r.ad }}{% if r.sonuc and r.sonuc not in ("gecti", "kaldi", "beklemede") %}<small>Not: {{ r.sonuc }}</small>{% endif %}</span>
+        <span class="kayit-sag"><span class="akts">{{ r.akts }} AKTS</span><span class="etiket etiket-{{ r.durum }}">{{ status_labels[r.durum] }}</span></span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% else %}
+  {% if selected %}
+  <p class="bos">Bu durumda ders yok. <a href="/gecmis?ogrenci_id={{ student.id }}">Tüm dersleri göster</a></p>
+  {% else %}
+  <p class="bos">Bu öğrencinin henüz ders kaydı veya planı yok.</p>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "ekranlar/_layout.html" %}
+{% block title %}Pano · {{ student.takma_ad }}{% endblock %}
+{% block content %}
+<section class="kimlik">
+  <div class="kimlik-metin">
+    <h1>{{ student.takma_ad }}</h1>
+    <p>{{ student.seviye }}. sınıf{% if student.hedef %}<span class="ayrac" aria-hidden="true"></span>Hedef: <strong>{{ student.hedef }}</strong>{% endif %}</p>
+  </div>
+  <button class="dugme dugme-ikincil" type="button" id="profil-ac">Profili düzenle</button>
+</section>
+
+<dl class="ozet">
+  {% for value, label in stats %}
+  <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+  {% endfor %}
+</dl>
+
+<div class="iki-kolon">
+  <section class="panel" aria-labelledby="plan-baslik">
+    <header class="panel-bas">
+      <h2 id="plan-baslik">{% if term %}{{ term | donem }} planı{% else %}Dönem planı{% endif %}</h2>
+      {% if plan %}
+      <span class="etiket {{ 'etiket-tamam' if plan.durum == 'kaydedildi' }}">{{ "Kaydedildi" if plan.durum == "kaydedildi" else "Taslak" }}</span>
+      {% endif %}
+    </header>
+
+    {% if plan and plan.dersler %}
+    {% include "ekranlar/_plan_ozet.html" %}
+    <ul class="dersler">
+      {% for c in plan.dersler %}
+      <li><span class="kod">{{ c.kod }}</span><span class="ad">{{ c.ad }}<small>{{ c.zaman_dilimi | saat }}</small></span><span class="akts">{{ c.akts }} AKTS</span></li>
+      {% endfor %}
+    </ul>
+    {% elif term %}
+    <p class="bos">Bu dönem için henüz ders seçilmedi. En fazla {{ term.max_akts }} AKTS alınabilir.</p>
+    {% else %}
+    <p class="bos">Tanımlı dönem yok.</p>
+    {% endif %}
+    {% if term %}
+    <p class="panel-alt"><a class="dugme {{ 'dugme-ikincil' if plan }}" href="/plan?ogrenci_id={{ student.id }}&amp;donem_id={{ term.id }}">{{ "Planı düzenle" if plan else "Plan oluştur" }}</a></p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="uygun-baslik">
+    <header class="panel-bas"><h2 id="uygun-baslik">Alınabilecek dersler</h2></header>
+    {% if eligible %}
+    <p class="aciklama">Geçilen derslere göre ön koşulu sağlanan dersler.</p>
+    <ul class="dersler">
+      {% for c in eligible %}
+      <li>
+        <span class="kod">{{ c.kod }}</span>
+        <span class="ad">{{ c.ad }}<small>{{ c.zaman_dilimi | saat }}{% if c.ipucu %} · {{ c.ipucu }}{% endif %}{% if plan and c.kod in plan.ders_kodlari %} · planda{% endif %}</small></span>
+        <span class="akts">{{ c.akts }} AKTS</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="bos">Şu an ön koşulu sağlanan yeni ders yok.</p>
+    {% endif %}
+  </section>
+</div>
+
+<dialog id="profil" aria-labelledby="profil-baslik">
+  <form id="profil-form" data-url="/api/students/{{ student.id }}">
+    <h2 id="profil-baslik">Profili düzenle</h2>
+    <label for="takma-ad">Takma ad</label>
+    <input id="takma-ad" name="takma_ad" value="{{ student.takma_ad }}" minlength="2" maxlength="50" required autocomplete="off" aria-describedby="takma-ad-not">
+    <small id="takma-ad-not">Gerçek ad, e-posta veya öğrenci numarası yazmayın.</small>
+    <label for="seviye">Sınıf</label>
+    <select id="seviye" name="seviye">
+      {% for n in range(1, 7) %}<option value="{{ n }}" {% if n == student.seviye %}selected{% endif %}>{{ n }}. sınıf</option>{% endfor %}
+    </select>
+    <label for="hedef">Hedef</label>
+    <input id="hedef" name="hedef" value="{{ student.hedef or '' }}" minlength="2" maxlength="255" autocomplete="off" aria-describedby="hedef-not">
+    <small id="hedef-not">Örneğin: Veri Bilimi ve Yapay Zekâ</small>
+    <p id="profil-hata" class="hata" role="alert" hidden></p>
+    <div class="dugmeler">
+      <button class="dugme dugme-ikincil" type="button" id="profil-kapat">Vazgeç</button>
+      <button class="dugme" type="submit">Profili kaydet</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/pano.js" defer></script>{% endblock %}

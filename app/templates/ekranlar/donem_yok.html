@@ -1,0 +1,8 @@
+{% extends "ekranlar/_layout.html" %}
+{% block title %}Dönem planı · {{ student.takma_ad }}{% endblock %}
+{% block content %}
+<section class="bos-sayfa">
+  <h1>Dönem bulunamadı</h1>
+  <p>Bu bağlantıdaki dönem kayıtlı değil. <a href="/plan?ogrenci_id={{ student.id }}">En son dönemin planını aç</a></p>
+</section>
+{% endblock %}
