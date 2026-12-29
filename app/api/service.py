@@ -287,35 +287,56 @@ class AcademicService:
         self.repo.delete_plan(plan_id)
 
     # -----------------------------------------------------------------------
-    # AI Öneri Servisi (P3-13 / FR-06, FR-07, FR-09)
+    # AI Öneri Servisi ve Geçmiş Kaydı (P3-13, P3-15 / FR-06..FR-09, AC-07)
     # -----------------------------------------------------------------------
 
     def generate_ai_recommendation(
         self,
         student_id: int,
         term_id: int | None = None,
+        plan_id: int | None = None,
         goal_override: str | None = None,
         max_ects: int | None = None,
     ) -> dict[str, Any]:
         student = self.repo.get_student(student_id)
-        if term_id is not None:
-            term = self.repo.get_term(term_id)
+        resolved_plan: dict[str, Any] | None = None
+        resolved_term_id = term_id
+
+        if plan_id is not None:
+            resolved_plan = self.repo.get_plan(plan_id)
+            if resolved_plan["ogrenci_id"] != student_id:
+                raise ValidationDomainError(
+                    "Belirtilen dönem planı seçili öğrenciye ait değildir."
+                )
+            resolved_term_id = resolved_plan["donem_id"]
+
+        if resolved_term_id is not None:
+            term = self.repo.get_term(resolved_term_id)
             term_year = int(term["yil"])
             term_name = str(term["ad"])
             effective_max_ects = int(max_ects if max_ects is not None else term["max_akts"])
         else:
-            term_year = 2026
-            term_name = "guz"
-            effective_max_ects = int(
-                max_ects if max_ects is not None else settings.max_ects_per_term
-            )
+            latest_term = self.repo.get_latest_term()
+            if latest_term is not None:
+                resolved_term_id = latest_term["id"]
+                term_year = int(latest_term["yil"])
+                term_name = str(latest_term["ad"])
+                effective_max_ects = int(
+                    max_ects if max_ects is not None else latest_term["max_akts"]
+                )
+            else:
+                term_year = 2026
+                term_name = "guz"
+                effective_max_ects = int(
+                    max_ects if max_ects is not None else settings.max_ects_per_term
+                )
 
         records = self.repo.list_enrollments(student_id)
         completed = get_completed_course_codes(records)
         catalog = self.repo.get_course_catalog()
         effective_goal = goal_override or student.get("hedef") or "Genel Akademik Gelişim"
 
-        return recommend_courses(
+        result = recommend_courses(
             student_goal=effective_goal,
             student_level=int(student["seviye"]),
             term_year=term_year,
@@ -324,3 +345,81 @@ class AcademicService:
             completed_courses=completed,
             course_catalog=catalog,
         )
+
+        # AC-06: Servis kapalı / fallback durumunda veri tabanına boş veya bozuk kayıt yazılmaz.
+        if not result.get("available"):
+            return result
+
+        # P3-15: Geçerli öneriyi AI_Oneri (Master) + OneriDers (Detail) tablolarına kaydet.
+        if resolved_plan is None and resolved_term_id is not None:
+            resolved_plan = self.repo.get_or_create_draft_plan(student_id, resolved_term_id)
+
+        if resolved_plan is None:
+            return result
+
+        hedef_id = self.repo.get_active_goal_id(student_id)
+        warning_notes: list[str] = list(result.get("uyarilar") or [])
+        eliminated = list(result.get("elenen_kodlar") or [])
+        if eliminated:
+            elim_note = f"Katalog dışı elenen ders kodları (K-01): {', '.join(eliminated)}"
+            if not any(all(code in w for code in eliminated) for w in warning_notes):
+                warning_notes.append(elim_note)
+        uyari_text = "\n".join(warning_notes) if warning_notes else None
+
+        # Yalnızca katalogda bulunan gerçek Ders ID'leri OneriDers'e yazılır (FK bütünlüğü).
+        course_items: list[tuple[int, bool]] = []
+        for item in result.get("onerilen_dersler") or []:
+            code = str(item.get("kod", "")).strip().upper()
+            course_meta = catalog.get(code)
+            if course_meta and course_meta.get("id") is not None:
+                course_items.append((int(course_meta["id"]), bool(item.get("onkosul_uygun", True))))
+
+        saved = self.repo.create_ai_recommendation(
+            plan_id=int(resolved_plan["id"]),
+            hedef_id=hedef_id,
+            ozet=str(result.get("ozet", "")),
+            gerekce=str(result.get("gerekce", "")),
+            uyari=uyari_text,
+            akts_uygun=bool(result.get("akts_uygun", True)),
+            model_surumu=str(result.get("model_surumu", "mock/deterministic")),
+            course_items=course_items,
+        )
+
+        return {
+            **result,
+            "oneri_id": saved["id"],
+            "plan_id": saved["plan_id"],
+            "durum": saved["durum"],
+            "olusturma_tarihi": saved["olusturma_tarihi"],
+        }
+
+    def list_ai_recommendations(
+        self,
+        *,
+        student_id: int | None = None,
+        plan_id: int | None = None,
+        term_id: int | None = None,
+        durum: str | None = None,
+    ) -> list[dict[str, Any]]:
+        if student_id is not None:
+            self.repo.get_student(student_id)
+        if plan_id is not None:
+            self.repo.get_plan(plan_id)
+        if term_id is not None:
+            self.repo.get_term(term_id)
+        return self.repo.list_ai_recommendations(
+            student_id=student_id,
+            plan_id=plan_id,
+            term_id=term_id,
+            durum=durum,
+        )
+
+    def get_ai_recommendation(self, oneri_id: int) -> dict[str, Any]:
+        return self.repo.get_ai_recommendation(oneri_id)
+
+    def update_ai_recommendation_decision(
+        self,
+        oneri_id: int,
+        durum: str,
+    ) -> dict[str, Any]:
+        return self.repo.update_ai_recommendation_decision(oneri_id, durum)
