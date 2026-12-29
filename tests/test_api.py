@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
-from app.db.database import get_db
+from app.db.database import Base, enable_foreign_keys, get_db
 from app.main import app
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "docs" / "data" / "sentetik_test_verisi.json"
@@ -30,6 +30,7 @@ FORBIDDEN_KEYS = {
 
 def _make_client(db_path: Path):
     engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
+    event.listen(engine, "connect", enable_foreign_keys)
     testing_session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
     def _override_get_db():
@@ -462,3 +463,18 @@ def test_plan_rule_enforcement_draft_vs_saved(api_env):
     promote = client.put(f"/api/plans/{draft_body['id']}", json={"durum": "kaydedildi"})
     assert promote.status_code == 422
     assert "K-04" in promote.json()["detail"]["validation"]["rule_codes"]
+
+
+def test_api_uses_p307_shared_orm_metadata(api_env):
+    client, db_path = api_env
+    # API ilk isteği çalıştırdığında P3-07'nin 10 tablolu Base.metadata şeması oluşmalı
+    assert client.get("/api/students").status_code == 200
+    assert len(Base.metadata.tables) == 10
+    from sqlalchemy import inspect
+
+    engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
+    try:
+        table_names = set(inspect(engine).get_table_names())
+        assert set(Base.metadata.tables.keys()).issubset(table_names)
+    finally:
+        engine.dispose()
