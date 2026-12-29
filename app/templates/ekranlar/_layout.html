@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Ders Planlama{% endblock %}</title>
+  <link rel="stylesheet" href="/static/ekranlar.css">
+</head>
+<body>
+  <a class="atla" href="#icerik">İçeriğe geç</a>
+  <header class="ust">
+    <div class="ust-ic">
+      <a class="marka" href="/pano{% if student %}?ogrenci_id={{ student.id }}{% endif %}">Ders Planlama</a>
+      {% if students %}
+      <form class="ogrenci-sec" method="get">
+        <label for="ogrenci-sec">Öğrenci</label>
+        <select id="ogrenci-sec" name="ogrenci_id">
+          {% if not student %}<option selected disabled>Seçin</option>{% endif %}
+          {% for s in students %}
+          <option value="{{ s.id }}" {% if student and s.id == student.id %}selected{% endif %}>{{ s.takma_ad }}</option>
+          {% endfor %}
+        </select>
+        <noscript><button class="dugme" type="submit">Göster</button></noscript>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <main id="icerik" class="sayfa">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="alt">Tüm veriler sentetiktir. Akademik kurallar örnek amaçlıdır, resmî mevzuat değildir.</footer>
+  <script src="/static/ortak.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
