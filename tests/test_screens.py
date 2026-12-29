@@ -1,5 +1,6 @@
 """P3-09 — Gerçek veri tabanına bağlı ekranların testleri."""
 
+import json
 import re
 
 import pytest
@@ -223,3 +224,88 @@ def test_menu_keeps_selected_student(client):
     sid = _student_id(client, "ogrenci_03")
     assert f'href="/gecmis?ogrenci_id={sid}"' in _pano(client, "ogrenci_03")
     assert f'href="/pano?ogrenci_id={sid}"' in _gecmis(client, "ogrenci_03")
+
+
+def _plan(client, alias, **params):
+    resp = client.get("/plan", params={"ogrenci_id": _student_id(client, alias), **params})
+    assert resp.status_code == 200
+    return resp.text
+
+
+def _inputs(text, attribute):
+    """Verilen özniteliğe (checked/disabled) sahip ders kutularının kodları."""
+    boxes = re.findall(r'<input type="checkbox" name="ders" value="(\w+)"([^>]*)>', text)
+    return [code for code, rest in boxes if attribute in rest.split()]
+
+
+def test_plan_page_marks_passed_and_missing_prerequisites(client):
+    text = _plan(client, "ogrenci_01")
+    assert _inputs(text, "disabled") == ["BIL101", "BIL102", "MAT101"]
+    assert _inputs(text, "checked") == []
+    assert "önce BIL201 geçilmeli" in text
+    assert "Henüz ders seçilmedi" in text
+
+
+@pytest.mark.parametrize("status", ["taslak", "kaydedildi"])
+def test_ac01_saved_plan_is_restored_on_reload(client, status):
+    """Ekranın gönderdiği istekle kaydedilen plan, yeni bir oturumda eksiksiz geri gelir."""
+    sid = _student_id(client, "ogrenci_01")
+    page = _plan(client, "ogrenci_01")
+    term_id = int(re.search(r'data-donem="(\d+)"', page).group(1))
+    codes = ["BIL201", "BIL202", "BIL204"]
+    created = client.post(
+        "/api/plans",
+        json={"ogrenci_id": sid, "donem_id": term_id, "durum": status, "ders_kodlari": codes},
+    )
+    assert created.status_code == 201, created.text
+
+    page = TestClient(app).get("/plan", params={"ogrenci_id": sid}).text
+    assert _inputs(page, "checked") == codes
+    assert f'data-plan="{created.json()["id"]}" data-durum="{status}"' in page
+    assert 'data-toplam="17"' in page
+
+
+def test_plan_belongs_to_selected_term(client):
+    _save_plan(client, "ogrenci_01", ["SEC201"], year=2025, term="bahar")
+    term_id = next(
+        t["id"] for t in client.get("/api/terms").json() if (t["yil"], t["ad"]) == (2025, "bahar")
+    )
+    assert _inputs(_plan(client, "ogrenci_01"), "checked") == []
+    assert _inputs(_plan(client, "ogrenci_01", donem_id=term_id), "checked") == ["SEC201"]
+
+
+def test_passed_course_inside_draft_can_still_be_removed(client):
+    _save_plan(client, "ogrenci_01", ["BIL101"])
+    text = _plan(client, "ogrenci_01")
+    assert _inputs(text, "checked") == ["BIL101"]
+    assert "BIL101" not in _inputs(text, "disabled")
+
+
+def test_live_summary_matches_all_rule_scenarios_without_saving(client):
+    data = json.loads(seed.DATA_PATH.read_text(encoding="utf-8"))
+    term_id = client.get("/api/terms").json()[-1]["id"]
+    for case in data["test_senaryolari"]:
+        params = {
+            "ogrenci_id": _student_id(client, case["ogrenci_takma_ad"]),
+            "donem_id": term_id,
+            "ders": case["secilen_dersler"],
+        }
+        text = client.get("/plan/ozet", params=params).text
+        expected = "evet" if case["beklenen_gecerli"] else "hayir"
+        assert f'data-gecerli="{expected}"' in text, case["test_id"]
+        if not case["beklenen_gecerli"]:
+            assert "Düzeltilmesi gereken" in text, case["test_id"]
+    assert client.get("/api/plans").json() == []
+
+
+def test_plan_unknown_student_or_term_is_404(client):
+    sid = _student_id(client, "ogrenci_01")
+    assert client.get("/plan", params={"ogrenci_id": 9999}).status_code == 404
+    resp = client.get("/plan", params={"ogrenci_id": sid, "donem_id": 9999})
+    assert resp.status_code == 404 and "Dönem bulunamadı" in resp.text
+    assert client.get("/plan/ozet", params={"ogrenci_id": sid, "donem_id": 9999}).status_code == 404
+
+
+def test_screens_are_not_cached(client):
+    for path in ("/pano", "/gecmis", "/plan"):
+        assert client.get(path).headers["cache-control"] == "no-store"

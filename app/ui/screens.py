@@ -8,7 +8,7 @@ P3-09 — Gerçek veri tabanına bağlı öğrenci ekranları (Sümeyye)
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -64,14 +64,18 @@ def slot_label(slot: str | None) -> str:
     return f"{DAY_NAMES[parts[0]]} {parts[1]}" if parts else (slot or "Saati belirsiz")
 
 
-def weekly_schedule(courses: list[dict]) -> list[dict]:
-    """Dersleri saat satırları × gün sütunlarına yerleştirir; aynı hücrede birden çok ders çakışmadır."""
+def weekly_schedule(courses: list[dict], hours_from: list[dict] | None = None) -> list[dict]:
+    """
+    Dersleri saat satırları × gün sütunlarına yerleştirir; aynı hücrede birden çok ders çakışmadır.
+    `hours_from` verilirse satırlar o derslerin saatleridir (seçim değişince tablo zıplamaz).
+    """
     cells: dict[tuple[str, str], list[dict]] = {}
     for course in courses:
         parts = split_slot(course["zaman_dilimi"])
         if parts:
             cells.setdefault(parts, []).append(course)
-    hours = sorted({hour for _, hour in cells})
+    slots = (split_slot(c["zaman_dilimi"]) for c in (hours_from or courses))
+    hours = sorted({slot[1] for slot in slots if slot})
     return [
         {"saat": hour, "gunler": [cells.get((code, hour), []) for code, _, _ in DAYS]}
         for hour in hours
@@ -123,18 +127,52 @@ def history_by_term(records: list[dict], plans: list[dict], terms: list[dict]) -
     ]
 
 
-def eligible_courses(catalog: list[dict], history: dict) -> list[dict]:
-    """Tek başına seçildiğinde hiçbir kurala takılmayan ve şu an alınmayan dersler."""
+def course_options(catalog: list[dict], history: dict) -> list[dict]:
+    """
+    Katalogdaki her dersi, tek başına seçilseydi ne olacağıyla birlikte döner:
+    `uygun` (kurala takılmıyor ve şu an alınmıyor), `gecildi` ve kısa açıklama `ipucu`.
+    """
     by_code = {c["kod"]: c for c in catalog}
     completed = set(history["tamamlanan_ders_kodlari"])
     in_progress = codes_with_status(history, "devam_ediyor")
     failed = codes_with_status(history, "basarisiz")
-    return [
-        {**course, "tekrar": course["kod"] in failed}
-        for course in catalog
-        if course["kod"] not in in_progress
-        and validate_term_plan([course["kod"]], completed, by_code).valid
-    ]
+    options = []
+    for course in catalog:
+        code = course["kod"]
+        violations = validate_term_plan([code], completed, by_code).violations
+        # K-02 ihlalinin ders listesi: [seçilen ders, eksik ön koşul]
+        missing = [v.courses[1] for v in violations if v.code == "K-02"]
+        passed = any(v.code == "K-06" for v in violations)
+        if passed:
+            hint = "geçildi"
+        elif code in in_progress:
+            hint = "devam ediyor"
+        elif missing:
+            hint = f"önce {', '.join(missing)} geçilmeli"
+        else:
+            hint = "tekrar" if code in failed else ""
+        options.append(
+            {
+                **course,
+                "uygun": not violations and code not in in_progress,
+                "gecildi": passed,
+                "ipucu": hint,
+            }
+        )
+    return options
+
+
+def plan_summary(courses: list[dict], validation: dict, hours_from: list[dict] | None = None) -> dict:
+    """_plan_ozet.html parçasının verisi; pano ve plan ekranı aynı özeti gösterir."""
+    return {
+        "dersler": courses,
+        "toplam": validation["total_ects"],
+        "sinir": validation["max_ects"],
+        "gecerli": validation["valid"],
+        "ihlaller": validation["violations"],
+        "hafta": weekly_schedule(courses, hours_from),
+        "gunler": DAYS,
+    }
 
 
 templates.env.filters["saat"] = slot_label
@@ -143,7 +181,12 @@ templates.env.filters["donem"] = term_label
 
 def _render(request: Request, name: str, status_code: int = 200, **context) -> HTMLResponse:
     return templates.TemplateResponse(
-        request=request, name=f"ekranlar/{name}", context=context, status_code=status_code
+        request=request,
+        name=f"ekranlar/{name}",
+        context=context,
+        status_code=status_code,
+        # Geri tuşu, kayıttan önceki eski planı önbellekten göstermesin.
+        headers={"Cache-Control": "no-store"},
     )
 
 
@@ -189,9 +232,8 @@ def dashboard(
         **who,
         term=term,
         plan=plan,
-        days=DAYS,
-        schedule=weekly_schedule(plan["dersler"]) if plan else [],
-        eligible=eligible_courses(service.list_courses(), history),
+        ozet=plan_summary(plan["dersler"], plan["validation"]) if plan else None,
+        eligible=[c for c in course_options(service.list_courses(), history) if c["uygun"]],
         stats=[
             (history["tamamlanan_akts"], "AKTS tamamlandı"),
             (len(completed), "ders geçildi"),
@@ -240,3 +282,62 @@ def academic_history(
         selected=durum,
         status_labels={code: label for code, _, label in HISTORY_STATUSES},
     )
+
+
+@router.get("/plan", response_class=HTMLResponse)
+def term_plan(
+    request: Request,
+    ogrenci_id: int | None = Query(default=None),
+    donem_id: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    service = AcademicService(db)
+    who = _find_student(service, ogrenci_id)
+    student = who["student"]
+    if student is None:
+        return _render_no_student(request, "plan", who)
+
+    terms = sorted(service.list_terms(), key=term_key, reverse=True)
+    term = next((t for t in terms if donem_id is None or t["id"] == donem_id), None)
+    if term is None:
+        return _render(
+            request, "donem_yok.html", status_code=404 if terms else 200, active="plan", **who
+        )
+
+    plans = service.list_plans(student["id"], term["id"])
+    plan = plans[0] if plans else None
+    catalog = service.list_courses()
+    codes = plan["ders_kodlari"] if plan else []
+    validation = service.validate_plan(student["id"], codes, term_id=term["id"])
+
+    return _render(
+        request,
+        "plan.html",
+        active="plan",
+        **who,
+        terms=terms,
+        term=term,
+        plan=plan,
+        selected=set(codes),
+        courses=course_options(catalog, service.get_academic_history(student["id"])),
+        ozet=plan_summary(plan["dersler"] if plan else [], validation, catalog),
+    )
+
+
+@router.get("/plan/ozet", response_class=HTMLResponse)
+def term_plan_summary(
+    request: Request,
+    ogrenci_id: int = Query(),
+    donem_id: int = Query(),
+    ders: list[str] = Query(default=[]),
+    db: Session = Depends(get_db),
+):
+    """Seçim değiştikçe tarayıcının istediği özet parçası; hiçbir şey kaydetmez."""
+    service = AcademicService(db)
+    try:
+        validation = service.validate_plan(ogrenci_id, ders, term_id=donem_id)
+    except NotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    catalog = service.list_courses()
+    chosen = [c for c in catalog if c["kod"] in ders]
+    return _render(request, "_plan_ozet.html", ozet=plan_summary(chosen, validation, catalog))

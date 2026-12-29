@@ -25,46 +25,7 @@
     </header>
 
     {% if plan and plan.dersler %}
-    {% set total = plan.toplam_akts %}
-    {% set limit = plan.validation.max_ects %}
-    {% set scale = [total, limit] | max %}
-    <div class="serit-bas">
-      <span><strong>{{ total }}</strong> / {{ limit }} AKTS</span>
-      <span>{% if total > limit %}{{ total - limit }} AKTS fazla{% elif total == limit %}Sınır doldu{% else %}{{ limit - total }} AKTS yer var{% endif %}</span>
-    </div>
-    <div class="serit {{ 'serit-asim' if total > limit }}" aria-hidden="true">
-      {% for c in plan.dersler %}<span style="width: {{ (c.akts * 100 / scale) | round(3) }}%">{{ c.akts }}</span>{% endfor %}
-      {% if total > limit %}<i style="left: {{ (limit * 100 / scale) | round(3) }}%"></i>{% endif %}
-    </div>
-
-    {% if plan.validation.valid %}
-    <p class="durum durum-tamam">Plan tüm akademik kurallara uyuyor.</p>
-    {% else %}
-    <div class="durum durum-sorun">
-      <strong>Düzeltilmesi gereken {{ plan.validation.violations | length }} sorun var</strong>
-      <ul>{% for v in plan.validation.violations %}<li>{{ v.message }}</li>{% endfor %}</ul>
-    </div>
-    {% endif %}
-
-    {% if schedule %}
-    <table class="hafta">
-      <caption>Haftalık program</caption>
-      <thead>
-        <tr><th scope="col"><span class="gizli">Saat</span></th>{% for _, name, short in days %}<th scope="col"><abbr title="{{ name }}">{{ short }}</abbr></th>{% endfor %}</tr>
-      </thead>
-      <tbody>
-        {% for row in schedule %}
-        <tr>
-          <th scope="row">{{ row.saat }}</th>
-          {% for cell in row.gunler %}
-          <td>{% for c in cell %}<span class="ders-kutu {{ 'ders-cakisma' if cell | length > 1 }}" title="{{ c.ad }}">{{ c.kod }}</span>{% endfor %}</td>
-          {% endfor %}
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% endif %}
-
+    {% include "ekranlar/_plan_ozet.html" %}
     <ul class="dersler">
       {% for c in plan.dersler %}
       <li><span class="kod">{{ c.kod }}</span><span class="ad">{{ c.ad }}<small>{{ c.zaman_dilimi | saat }}</small></span><span class="akts">{{ c.akts }} AKTS</span></li>
@@ -74,6 +35,9 @@
     <p class="bos">Bu dönem için henüz ders seçilmedi. En fazla {{ term.max_akts }} AKTS alınabilir.</p>
     {% else %}
     <p class="bos">Tanımlı dönem yok.</p>
+    {% endif %}
+    {% if term %}
+    <p class="panel-alt"><a class="dugme {{ 'dugme-ikincil' if plan }}" href="/plan?ogrenci_id={{ student.id }}&amp;donem_id={{ term.id }}">{{ "Planı düzenle" if plan else "Plan oluştur" }}</a></p>
     {% endif %}
   </section>
 
@@ -85,7 +49,7 @@
       {% for c in eligible %}
       <li>
         <span class="kod">{{ c.kod }}</span>
-        <span class="ad">{{ c.ad }}<small>{{ c.zaman_dilimi | saat }}{% if c.tekrar %} · tekrar{% endif %}{% if plan and c.kod in plan.ders_kodlari %} · planda{% endif %}</small></span>
+        <span class="ad">{{ c.ad }}<small>{{ c.zaman_dilimi | saat }}{% if c.ipucu %} · {{ c.ipucu }}{% endif %}{% if plan and c.kod in plan.ders_kodlari %} · planda{% endif %}</small></span>
         <span class="akts">{{ c.akts }} AKTS</span>
       </li>
       {% endfor %}

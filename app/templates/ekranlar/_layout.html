@@ -12,13 +12,14 @@
     <div class="ust-ic">
       <a class="marka" href="/pano{% if student %}?ogrenci_id={{ student.id }}{% endif %}">Ders Planlama</a>
       <nav class="menu" aria-label="Ekranlar">
-        {% for slug, name in [("pano", "Pano"), ("gecmis", "Akademik geçmiş")] %}
+        {% for slug, name in [("pano", "Pano"), ("gecmis", "Akademik geçmiş"), ("plan", "Dönem planı")] %}
         <a href="/{{ slug }}{% if student %}?ogrenci_id={{ student.id }}{% endif %}" {% if active == slug %}aria-current="page"{% endif %}>{{ name }}</a>
         {% endfor %}
       </nav>
       {% if students %}
-      <form class="ogrenci-sec" method="get">
+      <form class="ogrenci-sec oto-gonder" method="get" autocomplete="off">
         <label for="ogrenci-sec">Öğrenci</label>
+        {% if active == "plan" and term %}<input type="hidden" name="donem_id" value="{{ term.id }}">{% endif %}
         <select id="ogrenci-sec" name="ogrenci_id">
           {% if not student %}<option selected disabled>Seçin</option>{% endif %}
           {% for s in students %}
