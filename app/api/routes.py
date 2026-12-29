@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 from app.api.repository import ConflictError, NotFoundError, ValidationDomainError
 from app.api.schemas import (
     AcademicHistoryResponse,
+    AIRecommendationDecisionUpdate,
+    AIRecommendationHistoryRead,
     AIRecommendationRequest,
     AIRecommendationResponse,
     CourseCreate,
@@ -343,7 +345,7 @@ def delete_plan(plan_id: int, db: Session = Depends(get_db)):
 
 
 # ---------------------------------------------------------------------------
-# AI Öneri Servisi (P3-13 / FR-06, FR-07, FR-09)
+# AI Öneri Servisi ve Öneri Geçmişi (P3-13, P3-15 / FR-06..FR-09, AC-07)
 # ---------------------------------------------------------------------------
 
 
@@ -353,8 +355,54 @@ def ai_recommend(payload: AIRecommendationRequest, db: Session = Depends(get_db)
         return AcademicService(db).generate_ai_recommendation(
             student_id=payload.ogrenci_id,
             term_id=payload.donem_id,
+            plan_id=payload.plan_id,
             goal_override=payload.hedef,
             max_ects=payload.max_akts,
+        )
+    except (NotFoundError, ConflictError, ValidationDomainError) as exc:
+        raise _handle_domain_error(exc) from exc
+
+
+@router.get("/ai/recommendations", response_model=list[AIRecommendationHistoryRead])
+def list_ai_recommendations(
+    ogrenci_id: int | None = Query(default=None, ge=1),
+    plan_id: int | None = Query(default=None, ge=1),
+    donem_id: int | None = Query(default=None, ge=1),
+    durum: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    try:
+        return AcademicService(db).list_ai_recommendations(
+            student_id=ogrenci_id,
+            plan_id=plan_id,
+            term_id=donem_id,
+            durum=durum,
+        )
+    except (NotFoundError, ConflictError, ValidationDomainError) as exc:
+        raise _handle_domain_error(exc) from exc
+
+
+@router.get("/ai/recommendations/{oneri_id}", response_model=AIRecommendationHistoryRead)
+def get_ai_recommendation(oneri_id: int, db: Session = Depends(get_db)):
+    try:
+        return AcademicService(db).get_ai_recommendation(oneri_id)
+    except (NotFoundError, ConflictError, ValidationDomainError) as exc:
+        raise _handle_domain_error(exc) from exc
+
+
+@router.patch(
+    "/ai/recommendations/{oneri_id}/decision",
+    response_model=AIRecommendationHistoryRead,
+)
+def update_ai_recommendation_decision(
+    oneri_id: int,
+    payload: AIRecommendationDecisionUpdate,
+    db: Session = Depends(get_db),
+):
+    try:
+        return AcademicService(db).update_ai_recommendation_decision(
+            oneri_id=oneri_id,
+            durum=payload.durum,
         )
     except (NotFoundError, ConflictError, ValidationDomainError) as exc:
         raise _handle_domain_error(exc) from exc

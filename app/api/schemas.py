@@ -422,6 +422,7 @@ class PlanRead(BaseModel):
 class AIRecommendationRequest(StrictRequestModel):
     ogrenci_id: int = Field(..., ge=1)
     donem_id: int | None = Field(default=None, ge=1)
+    plan_id: int | None = Field(default=None, ge=1)
     hedef: str | None = Field(default=None, min_length=2, max_length=255)
     max_akts: int | None = Field(default=None, ge=1, le=60)
 
@@ -447,3 +448,48 @@ class AIRecommendationResponse(BaseModel):
     uyarilar: list[str] = Field(default_factory=list)
     elenen_kodlar: list[str] = Field(default_factory=list)
     notice: str
+    oneri_id: int | None = None
+    plan_id: int | None = None
+    durum: Literal["beklemede", "kabul", "reddedildi", "duzenlendi"] | None = None
+    olusturma_tarihi: datetime | None = None
+
+
+class AIRecommendationCourseRead(BaseModel):
+    ders_id: int
+    kod: str
+    ad: str
+    akts: int
+    onkosul_uygun: bool
+
+
+class AIRecommendationHistoryRead(BaseModel):
+    id: int
+    ogrenci_id: int
+    plan_id: int
+    donem_id: int
+    hedef_id: int | None = None
+    ozet: str
+    gerekce: str
+    uyari: str | None = None
+    durum: Literal["beklemede", "kabul", "reddedildi", "duzenlendi"]
+    akts_uygun: bool
+    model_surumu: str
+    olusturma_tarihi: datetime
+    karar_tarihi: datetime | None = None
+    dersler: list[AIRecommendationCourseRead] = Field(default_factory=list)
+    toplam_akts: int = 0
+    notice: str
+
+
+class AIRecommendationDecisionUpdate(StrictRequestModel):
+    durum: Literal["kabul", "reddedildi", "duzenlendi"]
+
+    @field_validator("durum", mode="before")
+    @classmethod
+    def normalize_decision(cls, value: object) -> object:
+        if isinstance(value, str):
+            norm = value.strip().lower()
+            if norm == "red":
+                return "reddedildi"
+            return norm
+        return value

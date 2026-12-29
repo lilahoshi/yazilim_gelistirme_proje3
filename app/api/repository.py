@@ -15,8 +15,10 @@ from sqlalchemy import delete, insert, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.ai.advisor import ADVISORY_NOTICE
 from app.db.database import Base
 from app.db.models import (
+    AI_Oneri,
     Ders,
     DersKaydi,
     DersOnkosul,
@@ -25,6 +27,7 @@ from app.db.models import (
     DonemPlaniDetay,
     Hedef,
     Ogrenci,
+    OneriDers,
 )
 
 
@@ -611,3 +614,176 @@ class AcademicRepository:
         self.get_plan(plan_id)
         self.db.execute(delete(DonemPlani).where(DonemPlani.id == plan_id))
         self.db.commit()
+
+    # -----------------------------------------------------------------------
+    # AI Öneri Geçmişi ve Kullanıcı Kararı (P3-15 — AI_Oneri + OneriDers)
+    # -----------------------------------------------------------------------
+
+    def get_active_goal_id(self, student_id: int) -> int | None:
+        goal = self.db.scalar(
+            select(Hedef)
+            .where(Hedef.ogrenci_id == student_id, Hedef.aktif.is_(True))
+            .order_by(Hedef.id.desc())
+        )
+        return int(goal.id) if goal else None
+
+    def get_latest_term(self) -> dict[str, Any] | None:
+        term = self.db.scalar(select(Donem).order_by(Donem.yil.desc(), Donem.id.desc()))
+        return self._serialize_term(term) if term else None
+
+    def get_or_create_draft_plan(self, student_id: int, term_id: int) -> dict[str, Any]:
+        existing = self.db.scalar(
+            select(DonemPlani).where(
+                DonemPlani.ogrenci_id == student_id,
+                DonemPlani.donem_id == term_id,
+            )
+        )
+        if existing:
+            return self._serialize_plan_row(existing)
+        return self.create_plan(
+            student_id=student_id,
+            term_id=term_id,
+            durum="taslak",
+            course_ids=[],
+        )
+
+    def _serialize_ai_recommendation(
+        self,
+        rec: AI_Oneri,
+        plan: DonemPlani,
+    ) -> dict[str, Any]:
+        rows = self.db.execute(
+            select(
+                OneriDers.ders_id,
+                Ders.kod,
+                Ders.ad,
+                Ders.akts,
+                OneriDers.onkosul_uygun,
+            )
+            .join(Ders, Ders.id == OneriDers.ders_id)
+            .where(OneriDers.oneri_id == rec.id)
+            .order_by(Ders.kod)
+        ).all()
+        dersler = [
+            {
+                "ders_id": int(r.ders_id),
+                "kod": r.kod,
+                "ad": r.ad,
+                "akts": int(r.akts),
+                "onkosul_uygun": bool(r.onkosul_uygun),
+            }
+            for r in rows
+        ]
+        return {
+            "id": int(rec.id),
+            "ogrenci_id": int(plan.ogrenci_id),
+            "plan_id": int(rec.plan_id),
+            "donem_id": int(plan.donem_id),
+            "hedef_id": int(rec.hedef_id) if rec.hedef_id is not None else None,
+            "ozet": rec.ozet,
+            "gerekce": rec.gerekce,
+            "uyari": rec.uyari,
+            "durum": rec.durum,
+            "akts_uygun": bool(rec.akts_uygun),
+            "model_surumu": rec.model_surumu,
+            "olusturma_tarihi": rec.olusturma_tarihi,
+            "karar_tarihi": rec.karar_tarihi,
+            "dersler": dersler,
+            "toplam_akts": sum(d["akts"] for d in dersler),
+            "notice": ADVISORY_NOTICE,
+        }
+
+    def create_ai_recommendation(
+        self,
+        *,
+        plan_id: int,
+        hedef_id: int | None,
+        ozet: str,
+        gerekce: str,
+        uyari: str | None,
+        akts_uygun: bool,
+        model_surumu: str,
+        course_items: list[tuple[int, bool]],
+    ) -> dict[str, Any]:
+        try:
+            rec = AI_Oneri(
+                plan_id=plan_id,
+                hedef_id=hedef_id,
+                ozet=ozet,
+                gerekce=gerekce,
+                uyari=uyari,
+                durum="beklemede",
+                akts_uygun=bool(akts_uygun),
+                model_surumu=model_surumu,
+                olusturma_tarihi=_utc_now(),
+                karar_tarihi=None,
+            )
+            self.db.add(rec)
+            self.db.flush()
+            rec_id = int(rec.id)
+            seen_course_ids: set[int] = set()
+            for ders_id, onkosul_uygun in course_items:
+                if ders_id in seen_course_ids:
+                    continue
+                seen_course_ids.add(ders_id)
+                self.db.add(
+                    OneriDers(
+                        oneri_id=rec_id,
+                        ders_id=int(ders_id),
+                        onkosul_uygun=bool(onkosul_uygun),
+                    )
+                )
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise ConflictError("AI öneri kaydı bütünlük kısıtıyla çakıştı.") from exc
+        return self.get_ai_recommendation(rec_id)
+
+    def get_ai_recommendation(self, oneri_id: int) -> dict[str, Any]:
+        row = self.db.execute(
+            select(AI_Oneri, DonemPlani)
+            .join(DonemPlani, DonemPlani.id == AI_Oneri.plan_id)
+            .where(AI_Oneri.id == oneri_id)
+        ).first()
+        if not row:
+            raise NotFoundError(f"AI öneri kaydı bulunamadı: id={oneri_id}")
+        rec, plan = row
+        return self._serialize_ai_recommendation(rec, plan)
+
+    def list_ai_recommendations(
+        self,
+        *,
+        student_id: int | None = None,
+        plan_id: int | None = None,
+        term_id: int | None = None,
+        durum: str | None = None,
+    ) -> list[dict[str, Any]]:
+        stmt = select(AI_Oneri, DonemPlani).join(
+            DonemPlani, DonemPlani.id == AI_Oneri.plan_id
+        )
+        if student_id is not None:
+            stmt = stmt.where(DonemPlani.ogrenci_id == student_id)
+        if plan_id is not None:
+            stmt = stmt.where(AI_Oneri.plan_id == plan_id)
+        if term_id is not None:
+            stmt = stmt.where(DonemPlani.donem_id == term_id)
+        if durum is not None:
+            stmt = stmt.where(AI_Oneri.durum == durum)
+        rows = self.db.execute(
+            stmt.order_by(AI_Oneri.olusturma_tarihi.desc(), AI_Oneri.id.desc())
+        ).all()
+        return [self._serialize_ai_recommendation(rec, plan) for rec, plan in rows]
+
+    def update_ai_recommendation_decision(
+        self,
+        oneri_id: int,
+        durum: str,
+    ) -> dict[str, Any]:
+        self.get_ai_recommendation(oneri_id)
+        self.db.execute(
+            update(AI_Oneri)
+            .where(AI_Oneri.id == oneri_id)
+            .values(durum=durum, karar_tarihi=_utc_now())
+        )
+        self.db.commit()
+        return self.get_ai_recommendation(oneri_id)
