@@ -412,3 +412,38 @@ class PlanRead(BaseModel):
     dersler: list[CourseRead] = Field(default_factory=list)
     toplam_akts: int = 0
     validation: PlanValidationResponse
+
+
+# ---------------------------------------------------------------------------
+# AI Öneri Servisi (FR-06, FR-07, FR-09, NFR-05, NFR-06)
+# ---------------------------------------------------------------------------
+
+
+class AIRecommendationRequest(StrictRequestModel):
+    ogrenci_id: int = Field(..., ge=1)
+    donem_id: int | None = Field(default=None, ge=1)
+    hedef: str | None = Field(default=None, min_length=2, max_length=255)
+    max_akts: int | None = Field(default=None, ge=1, le=60)
+
+
+class AISuggestedCourseRead(BaseModel):
+    kod: str
+    ad: str
+    akts: int
+    gerekce: str
+    onkosul_uygun: bool
+
+
+class AIRecommendationResponse(BaseModel):
+    available: bool
+    provider: str
+    model_surumu: str
+    ozet: str
+    gerekce: str
+    onerilen_dersler: list[AISuggestedCourseRead] = Field(default_factory=list)
+    toplam_akts: int = 0
+    akts_uygun: bool = True
+    kural_gecerli: bool = False
+    uyarilar: list[str] = Field(default_factory=list)
+    elenen_kodlar: list[str] = Field(default_factory=list)
+    notice: str
