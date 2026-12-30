@@ -20,6 +20,7 @@ from app.rules.validator import get_completed_course_codes, validate_term_plan
 
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
 router = APIRouter(tags=["ekranlar"], include_in_schema=False)
+MAX_DB_ID = 2_147_483_647
 
 # `yil` akademik yılın başlangıcıdır: 2025 güz, bahar ve yaz aynı 2025-2026 yılına aittir.
 TERM_ORDER = {"guz": 0, "bahar": 1, "yaz": 2}
@@ -210,7 +211,7 @@ def _render_no_student(request: Request, active: str, who: dict) -> HTMLResponse
 @router.get("/pano", response_class=HTMLResponse)
 def dashboard(
     request: Request,
-    ogrenci_id: int | None = Query(default=None),
+    ogrenci_id: int | None = Query(default=None, ge=1, le=MAX_DB_ID),
     db: Session = Depends(get_db),
 ):
     service = AcademicService(db)
@@ -246,7 +247,7 @@ def dashboard(
 @router.get("/gecmis", response_class=HTMLResponse)
 def academic_history(
     request: Request,
-    ogrenci_id: int | None = Query(default=None),
+    ogrenci_id: int | None = Query(default=None, ge=1, le=MAX_DB_ID),
     durum: str = Query(default=""),
     db: Session = Depends(get_db),
 ):
@@ -287,8 +288,8 @@ def academic_history(
 @router.get("/plan", response_class=HTMLResponse)
 def term_plan(
     request: Request,
-    ogrenci_id: int | None = Query(default=None),
-    donem_id: int | None = Query(default=None),
+    ogrenci_id: int | None = Query(default=None, ge=1, le=MAX_DB_ID),
+    donem_id: int | None = Query(default=None, ge=1, le=MAX_DB_ID),
     db: Session = Depends(get_db),
 ):
     service = AcademicService(db)
@@ -327,8 +328,8 @@ def term_plan(
 @router.get("/plan/ozet", response_class=HTMLResponse)
 def term_plan_summary(
     request: Request,
-    ogrenci_id: int = Query(),
-    donem_id: int = Query(),
+    ogrenci_id: int = Query(ge=1, le=MAX_DB_ID),
+    donem_id: int = Query(ge=1, le=MAX_DB_ID),
     ders: list[str] = Query(default=[]),
     db: Session = Depends(get_db),
 ):
