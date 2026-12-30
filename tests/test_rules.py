@@ -160,3 +160,17 @@ def test_synthetic_records_have_valid_term_ids():
         assert "donem_id" in rec and rec["donem_id"] is not None
         assert rec["donem_id"] in valid_term_ids
 
+
+def test_completed_courses_rejects_turkish_failing_results_h01():
+    """H-01: Türkçe karakterli başarısız sonuçlar ('kaldı', 'Başarısız', 'KALDI') geçti sayılmaz."""
+    records = [
+        {"ders_kodu": "BIL101", "durum": "tamamlandi", "sonuc": "kaldı"},
+        {"ders_kodu": "MAT101", "durum": "tamamlandi", "sonuc": "Başarısız"},
+        {"ders_kodu": "BIL102", "durum": "tamamlandı", "sonuc": "KALDI"},
+        {"ders_kodu": "BIL201", "durum": "tamamlandi", "sonuc": "BAŞARISIZ"},
+        {"ders_kodu": "BIL202", "durum": "tamamlandi", "sonuc": "geçti"},
+        {"ders_kodu": "BIL204", "durum": "tamamlandi", "sonuc": "AA"},
+    ]
+    assert get_completed_course_codes(records) == {"BIL202", "BIL204"}
+
+

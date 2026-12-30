@@ -94,18 +94,30 @@ def _extract_prerequisites(course: Mapping[str, object]) -> list[str]:
     return unique_prereqs
 
 
+def _normalize_tr(value: str) -> str:
+    """Türkçe karakterleri ASCII küçük harfe indirger (H-01)."""
+    return (
+        value.strip()
+        .replace("İ", "i")
+        .replace("I", "ı")
+        .lower()
+        .translate(str.maketrans("ğüşöçı", "gusoci"))
+    )
+
+
 def get_completed_course_codes(records: Iterable[Mapping[str, object]]) -> set[str]:
     """
     Öğrencinin başarıyla tamamladığı ders kodlarını döndürür.
     Hem P3-03 JSON formatı (`durum="tamamlandi"`, `sonuc="gecti"`) hem de
     P3-04/P3-07 ER formatı (`durum="tamamlandi"`, harf notu veya None) ile uyumludur.
+    Türkçe karakter içeren başarısız sonuçları (`kaldı`, `Başarısız` vb.) da yakalar.
     """
     completed: set[str] = set()
     failing_results = {"kaldi", "basarisiz", "ff", "fd", "dz"}
     for rec in records:
-        durum = str(rec.get("durum", "")).strip().lower()
+        durum = _normalize_tr(str(rec.get("durum", "")))
         sonuc_raw = rec.get("sonuc")
-        sonuc = str(sonuc_raw).strip().lower() if sonuc_raw is not None else ""
+        sonuc = _normalize_tr(str(sonuc_raw)) if sonuc_raw is not None else ""
         if durum == "tamamlandi" and sonuc not in failing_results:
             code = rec.get("ders_kodu") or rec.get("kod")
             if isinstance(code, str) and code.strip():

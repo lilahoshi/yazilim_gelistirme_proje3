@@ -649,8 +649,16 @@ class AcademicRepository:
         return int(goal.id) if goal else None
 
     def get_latest_term(self) -> dict[str, Any] | None:
-        term = self.db.scalar(select(Donem).order_by(Donem.yil.desc(), Donem.id.desc()))
-        return self._serialize_term(term) if term else None
+        """Ekranlarla aynı akademik takvim sırasını kullanır: guz < bahar < yaz (H-04)."""
+        term_order = {"guz": 0, "bahar": 1, "yaz": 2}
+        terms = self.db.scalars(select(Donem)).all()
+        if not terms:
+            return None
+        latest = max(
+            terms,
+            key=lambda t: (int(t.yil), term_order.get(str(t.ad).strip().lower(), -1), int(t.id)),
+        )
+        return self._serialize_term(latest)
 
     def get_or_create_draft_plan(self, student_id: int, term_id: int) -> dict[str, Any]:
         existing = self.db.scalar(
