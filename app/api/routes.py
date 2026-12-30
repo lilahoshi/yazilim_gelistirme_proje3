@@ -8,7 +8,9 @@ deterministik kural doğrulama (FR-05, NFR-04) uçları.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.repository import ConflictError, NotFoundError, ValidationDomainError
@@ -40,6 +42,9 @@ from app.api.service import AcademicService
 from app.db.database import get_db
 
 router = APIRouter(prefix="/api", tags=["api"])
+
+MAX_DB_ID = 2_147_483_647
+DbId = Annotated[int, Path(ge=1, le=MAX_DB_ID)]
 
 
 def _handle_domain_error(exc: Exception) -> HTTPException:
@@ -89,7 +94,7 @@ def create_student(payload: StudentCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/students/{student_id}", response_model=StudentRead)
-def get_student(student_id: int, db: Session = Depends(get_db)):
+def get_student(student_id: DbId, db: Session = Depends(get_db)):
     try:
         return AcademicService(db).get_student(student_id)
     except (NotFoundError, ConflictError, ValidationDomainError) as exc:
@@ -97,7 +102,7 @@ def get_student(student_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/students/{student_id}", response_model=StudentRead)
-def update_student(student_id: int, payload: StudentUpdate, db: Session = Depends(get_db)):
+def update_student(student_id: DbId, payload: StudentUpdate, db: Session = Depends(get_db)):
     try:
         updates = payload.model_dump(exclude_unset=True)
         return AcademicService(db).update_student(student_id, updates)
@@ -106,7 +111,7 @@ def update_student(student_id: int, payload: StudentUpdate, db: Session = Depend
 
 
 @router.delete("/students/{student_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_student(student_id: int, db: Session = Depends(get_db)):
+def delete_student(student_id: DbId, db: Session = Depends(get_db)):
     try:
         AcademicService(db).delete_student(student_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -139,7 +144,7 @@ def create_course(payload: CourseCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/courses/{course_id}", response_model=CourseRead)
-def get_course(course_id: int, db: Session = Depends(get_db)):
+def get_course(course_id: DbId, db: Session = Depends(get_db)):
     try:
         return AcademicService(db).get_course(course_id)
     except (NotFoundError, ConflictError, ValidationDomainError) as exc:
@@ -147,7 +152,7 @@ def get_course(course_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/courses/{course_id}", response_model=CourseRead)
-def update_course(course_id: int, payload: CourseUpdate, db: Session = Depends(get_db)):
+def update_course(course_id: DbId, payload: CourseUpdate, db: Session = Depends(get_db)):
     try:
         updates = payload.model_dump(exclude_unset=True)
         updates.pop("onkosul", None)
@@ -157,7 +162,7 @@ def update_course(course_id: int, payload: CourseUpdate, db: Session = Depends(g
 
 
 @router.delete("/courses/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_course(course_id: int, db: Session = Depends(get_db)):
+def delete_course(course_id: DbId, db: Session = Depends(get_db)):
     try:
         AcademicService(db).delete_course(course_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -188,7 +193,7 @@ def create_term(payload: TermCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/terms/{term_id}", response_model=TermRead)
-def get_term(term_id: int, db: Session = Depends(get_db)):
+def get_term(term_id: DbId, db: Session = Depends(get_db)):
     try:
         return AcademicService(db).get_term(term_id)
     except (NotFoundError, ConflictError, ValidationDomainError) as exc:
@@ -196,7 +201,7 @@ def get_term(term_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/terms/{term_id}", response_model=TermRead)
-def update_term(term_id: int, payload: TermUpdate, db: Session = Depends(get_db)):
+def update_term(term_id: DbId, payload: TermUpdate, db: Session = Depends(get_db)):
     try:
         updates = payload.model_dump(exclude_unset=True)
         return AcademicService(db).update_term(term_id, updates)
@@ -205,7 +210,7 @@ def update_term(term_id: int, payload: TermUpdate, db: Session = Depends(get_db)
 
 
 @router.delete("/terms/{term_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_term(term_id: int, db: Session = Depends(get_db)):
+def delete_term(term_id: DbId, db: Session = Depends(get_db)):
     try:
         AcademicService(db).delete_term(term_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -219,7 +224,7 @@ def delete_term(term_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/students/{student_id}/records", response_model=AcademicHistoryResponse)
-def get_student_records(student_id: int, db: Session = Depends(get_db)):
+def get_student_records(student_id: DbId, db: Session = Depends(get_db)):
     try:
         return AcademicService(db).get_academic_history(student_id)
     except (NotFoundError, ConflictError, ValidationDomainError) as exc:
@@ -232,7 +237,7 @@ def get_student_records(student_id: int, db: Session = Depends(get_db)):
     status_code=status.HTTP_201_CREATED,
 )
 def create_student_record(
-    student_id: int,
+    student_id: DbId,
     payload: EnrollmentCreate,
     db: Session = Depends(get_db),
 ):
@@ -251,8 +256,8 @@ def create_student_record(
 
 @router.put("/students/{student_id}/records/{record_id}", response_model=EnrollmentRead)
 def update_student_record(
-    student_id: int,
-    record_id: int,
+    student_id: DbId,
+    record_id: DbId,
     payload: EnrollmentUpdate,
     db: Session = Depends(get_db),
 ):
@@ -267,7 +272,7 @@ def update_student_record(
     "/students/{student_id}/records/{record_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def delete_student_record(student_id: int, record_id: int, db: Session = Depends(get_db)):
+def delete_student_record(student_id: DbId, record_id: DbId, db: Session = Depends(get_db)):
     try:
         AcademicService(db).delete_enrollment(student_id, record_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -295,8 +300,8 @@ def validate_plan(payload: PlanValidateRequest, db: Session = Depends(get_db)):
 
 @router.get("/plans", response_model=list[PlanRead])
 def list_plans(
-    ogrenci_id: int | None = Query(default=None, ge=1),
-    donem_id: int | None = Query(default=None, ge=1),
+    ogrenci_id: int | None = Query(default=None, ge=1, le=MAX_DB_ID),
+    donem_id: int | None = Query(default=None, ge=1, le=MAX_DB_ID),
     db: Session = Depends(get_db),
 ):
     return AcademicService(db).list_plans(student_id=ogrenci_id, term_id=donem_id)
@@ -316,7 +321,7 @@ def create_plan(payload: PlanCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/plans/{plan_id}", response_model=PlanRead)
-def get_plan(plan_id: int, db: Session = Depends(get_db)):
+def get_plan(plan_id: DbId, db: Session = Depends(get_db)):
     try:
         return AcademicService(db).get_plan(plan_id)
     except (NotFoundError, ConflictError, ValidationDomainError) as exc:
@@ -324,7 +329,7 @@ def get_plan(plan_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/plans/{plan_id}", response_model=PlanRead)
-def update_plan(plan_id: int, payload: PlanUpdate, db: Session = Depends(get_db)):
+def update_plan(plan_id: DbId, payload: PlanUpdate, db: Session = Depends(get_db)):
     try:
         return AcademicService(db).update_plan(
             plan_id=plan_id,
@@ -336,7 +341,7 @@ def update_plan(plan_id: int, payload: PlanUpdate, db: Session = Depends(get_db)
 
 
 @router.delete("/plans/{plan_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_plan(plan_id: int, db: Session = Depends(get_db)):
+def delete_plan(plan_id: DbId, db: Session = Depends(get_db)):
     try:
         AcademicService(db).delete_plan(plan_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -365,9 +370,9 @@ def ai_recommend(payload: AIRecommendationRequest, db: Session = Depends(get_db)
 
 @router.get("/ai/recommendations", response_model=list[AIRecommendationHistoryRead])
 def list_ai_recommendations(
-    ogrenci_id: int | None = Query(default=None, ge=1),
-    plan_id: int | None = Query(default=None, ge=1),
-    donem_id: int | None = Query(default=None, ge=1),
+    ogrenci_id: int | None = Query(default=None, ge=1, le=MAX_DB_ID),
+    plan_id: int | None = Query(default=None, ge=1, le=MAX_DB_ID),
+    donem_id: int | None = Query(default=None, ge=1, le=MAX_DB_ID),
     durum: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
@@ -383,7 +388,7 @@ def list_ai_recommendations(
 
 
 @router.get("/ai/recommendations/{oneri_id}", response_model=AIRecommendationHistoryRead)
-def get_ai_recommendation(oneri_id: int, db: Session = Depends(get_db)):
+def get_ai_recommendation(oneri_id: DbId, db: Session = Depends(get_db)):
     try:
         return AcademicService(db).get_ai_recommendation(oneri_id)
     except (NotFoundError, ConflictError, ValidationDomainError) as exc:
@@ -395,7 +400,7 @@ def get_ai_recommendation(oneri_id: int, db: Session = Depends(get_db)):
     response_model=AIRecommendationHistoryRead,
 )
 def update_ai_recommendation_decision(
-    oneri_id: int,
+    oneri_id: DbId,
     payload: AIRecommendationDecisionUpdate,
     db: Session = Depends(get_db),
 ):

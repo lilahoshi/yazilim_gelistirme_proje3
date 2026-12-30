@@ -230,6 +230,27 @@ class AcademicRepository:
         prereq_ids = [code_to_id[c] for c in prereq_codes]
         if course_id in prereq_ids:
             raise ValidationDomainError("Bir ders kendisini ön koşul olarak alamaz.")
+
+        # H-05: Döngüsel ön koşul kontrolü (ör. A -> B ve B -> A)
+        edges: dict[int, set[int]] = {}
+        for d_id, pre_id in self.db.execute(
+            select(DersOnkosul.ders_id, DersOnkosul.onkosul_ders_id)
+        ).all():
+            if d_id != course_id:
+                edges.setdefault(d_id, set()).add(pre_id)
+        edges[course_id] = set(prereq_ids)
+
+        stack = list(prereq_ids)
+        visited: set[int] = set()
+        while stack:
+            current = stack.pop()
+            if current == course_id:
+                raise ValidationDomainError("Döngüsel ön koşul ilişkisi oluşturulamaz.")
+            if current in visited:
+                continue
+            visited.add(current)
+            stack.extend(edges.get(current, ()))
+
         return prereq_ids
 
     def create_course(

@@ -276,13 +276,11 @@ def test_h01_turkish_failing_result_does_not_unlock_prerequisite(client, result)
     assert _validate(client, student, ["BIL201"])["rule_codes"] == ["K-02"]
 
 
-@_known_bug("H-02", "SQLite sınırını aşan kimlik işlenmemiş OverflowError üretiyor")
 @pytest.mark.parametrize("path", ["/api/students/{id}", "/pano?ogrenci_id={id}"])
 def test_h02_huge_id_is_client_error(client, path):
     assert client.get(path.format(id=10**20)).status_code in (404, 422)
 
 
-@_known_bug("H-03", "zaman_dilimi normalleştirilmediği için çakışma kaçıyor")
 def test_h03_same_slot_in_other_spelling_conflicts(client):
     # Biçimi reddetmek (422) de geçerli bir çözümdür.
     resp = client.post(
@@ -304,14 +302,12 @@ def test_h04_ai_and_screens_use_same_latest_term(client):
     assert [p["donem_id"] for p in plans] == [latest]
 
 
-@_known_bug("H-05", "döngüsel ön koşul kabul ediliyor, iki ders de alınamaz oluyor")
 def test_h05_circular_prerequisite_is_rejected(client):
     course = _course_id(client, "BIL101")  # BIL201'in ön koşulu zaten BIL101
     resp = client.put(f"/api/courses/{course}", json={"onkosullar": ["BIL201"]})
     assert resp.status_code in (409, 422)
 
 
-@_known_bug("H-06", "zorunlu alana null gönderilince 422 yerine yanıltıcı 409 dönüyor")
 def test_h06_null_required_field_is_validation_error(client):
     resp = client.put(f"/api/courses/{_course_id(client, 'BIL101')}", json={"akts": None})
     assert resp.status_code == 422

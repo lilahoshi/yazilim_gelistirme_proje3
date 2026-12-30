@@ -90,6 +90,37 @@ def _normalize_code(value: str) -> str:
     return code
 
 
+def _normalize_time_slot(value: str | None) -> str | None:
+    if value is None:
+        return None
+    normalized = (
+        value.strip()
+        .replace("ç", "c")
+        .replace("Ç", "C")
+        .replace("ğ", "g")
+        .replace("Ğ", "G")
+        .replace("ş", "s")
+        .replace("Ş", "S")
+        .replace("ü", "u")
+        .replace("Ü", "U")
+        .replace("ö", "o")
+        .replace("Ö", "O")
+        .replace("ı", "i")
+        .replace("İ", "I")
+        .upper()
+    )
+    normalized = re.sub(r"\s*-\s*", "-", normalized)
+    if not re.match(r"^(PZT|SAL|CAR|PER|CUM|CMT|PAZ)-\d{2}:\d{2}$", normalized):
+        raise ValueError("zaman_dilimi 'GUN-SS:DD' biçiminde olmalıdır (ör. PZT-13:00).")
+    return normalized
+
+
+def _reject_null_required_fields(model: BaseModel, required_fields: tuple[str, ...]) -> None:
+    for field_name in required_fields:
+        if field_name in model.model_fields_set and getattr(model, field_name) is None:
+            raise ValueError(f"Zorunlu alan null olamaz: {field_name}")
+
+
 def _merge_prereq_codes(onkosul: str | None, onkosullar: list[str] | None) -> list[str]:
     merged: list[str] = []
     seen: set[str] = set()
@@ -159,6 +190,11 @@ class StudentUpdate(StrictRequestModel):
             return None
         return _normalize_seviye(value)
 
+    @model_validator(mode="after")
+    def reject_nulls(self) -> StudentUpdate:
+        _reject_null_required_fields(self, ("takma_ad", "seviye"))
+        return self
+
 
 class StudentRead(BaseModel):
     id: int
@@ -187,6 +223,11 @@ class CourseCreate(StrictRequestModel):
     def normalize_kod(cls, value: str) -> str:
         return _normalize_code(value)
 
+    @field_validator("zaman_dilimi")
+    @classmethod
+    def normalize_zaman_dilimi(cls, value: str | None) -> str | None:
+        return _normalize_time_slot(value)
+
     @model_validator(mode="after")
     def merge_and_check_prereqs(self) -> CourseCreate:
         merged = _merge_prereq_codes(self.onkosul, self.onkosullar)
@@ -212,8 +253,14 @@ class CourseUpdate(StrictRequestModel):
             return None
         return _normalize_code(value)
 
+    @field_validator("zaman_dilimi")
+    @classmethod
+    def normalize_zaman_dilimi(cls, value: str | None) -> str | None:
+        return _normalize_time_slot(value)
+
     @model_validator(mode="after")
     def normalize_prereqs(self) -> CourseUpdate:
+        _reject_null_required_fields(self, ("kod", "ad", "akts"))
         if "onkosul" in self.model_fields_set or "onkosullar" in self.model_fields_set:
             merged = _merge_prereq_codes(self.onkosul, self.onkosullar)
             if self.kod and self.kod in merged:
@@ -273,6 +320,11 @@ class TermUpdate(StrictRequestModel):
             return None
         return _normalize_term_name(value)
 
+    @model_validator(mode="after")
+    def reject_nulls(self) -> TermUpdate:
+        _reject_null_required_fields(self, ("yil", "ad", "max_akts"))
+        return self
+
 
 class TermRead(BaseModel):
     id: int
@@ -323,6 +375,11 @@ class EnrollmentUpdate(StrictRequestModel):
         if value is None:
             return None
         return _normalize_enrollment_status(value)
+
+    @model_validator(mode="after")
+    def reject_nulls(self) -> EnrollmentUpdate:
+        _reject_null_required_fields(self, ("durum",))
+        return self
 
 
 class EnrollmentRead(BaseModel):
@@ -400,6 +457,11 @@ class PlanUpdate(StrictRequestModel):
         if values is None:
             return None
         return [_normalize_code(code) for code in values]
+
+    @model_validator(mode="after")
+    def reject_nulls(self) -> PlanUpdate:
+        _reject_null_required_fields(self, ("durum", "ders_kodlari"))
+        return self
 
 
 class PlanRead(BaseModel):
