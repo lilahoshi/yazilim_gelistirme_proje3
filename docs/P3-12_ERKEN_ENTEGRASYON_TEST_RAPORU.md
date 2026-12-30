@@ -1,4 +1,4 @@
-# P3-12 — Erken Entegrasyon Testi Kaydı
+# P3-12 — Erken Entegrasyon Testi Raporu
 
 **Sorumlu:** Hilal Akça (Test / Kalite)
 **Hafta:** 2 — Veri Tabanı ve Ana İş Akışı
@@ -54,16 +54,16 @@ Mobil görünüm bu turda denenmedi.
 
 ## 4. Hata issue listesi
 
-Her hata için `strict` bir `xfail` testi var. Hata düzelince test "XPASS" ile kırılır; düzelten kişi testteki `@_known_bug` satırını silmelidir. GitHub issue'ları açılınca numaraları tabloya eklenmelidir.
+Her hata için `strict` bir `xfail` testi var. Hata düzelince test "XPASS" ile kırılır; düzelten kişi testteki `@_known_bug` satırını silmelidir.
 
 | Kod | Önem | Hata | Yer | Önerilen sorumlu | Issue |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| H-01 | Yüksek | Türkçe yazılan başarısız sonuç "geçti" sayılıyor | `app/rules/validator.py` | İsmail | — |
-| H-02 | Orta | Çok büyük kimlik HTTP 500 üretiyor | `app/api/routes.py`, `app/ui/screens.py` | Leyla, Sümeyye | — |
-| H-03 | Orta | Farklı yazılan aynı ders saatinde çakışma kaçıyor | `app/api/schemas.py` | Leyla | — |
-| H-04 | Orta | AI servisi ile ekranlar farklı "son dönem" seçebiliyor | `app/api/repository.py` | İsmail | — |
-| H-05 | Orta | Döngüsel ön koşul kabul ediliyor | `app/api/repository.py` | Leyla | — |
-| H-06 | Düşük | Zorunlu alana `null` gönderilince yanıltıcı 409 dönüyor | `app/api/schemas.py` | Leyla | — |
+| H-01 | Yüksek | Türkçe yazılan başarısız sonuç "geçti" sayılıyor | `app/rules/validator.py` | İsmail | [#36](https://github.com/lilahoshi/yazilim_gelistirme_proje3/issues/36) |
+| H-02 | Orta | Çok büyük kimlik HTTP 500 üretiyor | `app/api/routes.py`, `app/ui/screens.py` | Leyla, Sümeyye | [#37](https://github.com/lilahoshi/yazilim_gelistirme_proje3/issues/37) |
+| H-03 | Orta | Farklı yazılan aynı ders saatinde çakışma kaçıyor | `app/api/schemas.py` | Leyla | [#38](https://github.com/lilahoshi/yazilim_gelistirme_proje3/issues/38) |
+| H-04 | Orta | AI servisi ile ekranlar farklı "son dönem" seçebiliyor | `app/api/repository.py` | İsmail | [#39](https://github.com/lilahoshi/yazilim_gelistirme_proje3/issues/39) |
+| H-05 | Orta | Döngüsel ön koşul kabul ediliyor | `app/api/repository.py` | Leyla | [#40](https://github.com/lilahoshi/yazilim_gelistirme_proje3/issues/40) |
+| H-06 | Düşük | Zorunlu alana `null` gönderilince yanıltıcı 409 dönüyor | `app/api/schemas.py` | Leyla | [#41](https://github.com/lilahoshi/yazilim_gelistirme_proje3/issues/41) |
 
 ### H-01 — Türkçe yazılan başarısız sonuç "geçti" sayılıyor
 - **Adımlar:** `ogrenci_02` için BIL101 kaydı ekle: `durum="tamamlandi"`, `sonuc="kaldı"` (veya `"Başarısız"`). Sonra BIL201'i doğrula.
@@ -100,3 +100,35 @@ Gereksinimlerde açık bir kural olmadığı için hata sayılmadı:
 
 - Boş plan API'den `kaydedildi` olarak kaydedilebiliyor; ekran buna izin vermiyor.
 - Devam eden ders "alınabilecekler" listesinde çıkmıyor, ama kural motoru aynı dersin planlanmasına izin veriyor.
+
+## 6. pytest çıktısı
+
+```text
+test_seed_is_visible_through_api_and_dashboard PASSED
+test_reseeding_does_not_duplicate_or_overwrite PASSED
+test_ac01_saved_plan_survives_restart PASSED
+test_deleting_student_removes_their_data_but_not_used_course PASSED
+test_student_crud_reaches_dashboard PASSED
+test_course_crud_reaches_plan_page PASSED
+test_term_crud_reaches_plan_page PASSED
+test_record_crud_changes_history_and_prerequisite_result PASSED
+test_rule_scenarios_agree_in_api_screen_and_save[T-01] PASSED
+test_rule_scenarios_agree_in_api_screen_and_save[T-02] PASSED
+test_rule_scenarios_agree_in_api_screen_and_save[T-03] PASSED
+test_rule_scenarios_agree_in_api_screen_and_save[T-04] PASSED
+test_rule_scenarios_agree_in_api_screen_and_save[T-05] PASSED
+test_rule_scenarios_agree_in_api_screen_and_save[T-06] PASSED
+test_rule_scenarios_agree_in_api_screen_and_save[T-07] PASSED
+test_rule_scenarios_agree_in_api_screen_and_save[T-08] PASSED
+test_ac03_message_has_total_and_limit PASSED
+test_saved_plan_is_rechecked_when_term_limit_drops PASSED
+test_h01_turkish_failing_result_does_not_unlock_prerequisite[kald\u0131] XFAIL
+test_h01_turkish_failing_result_does_not_unlock_prerequisite[Ba\u015far\u0131s\u0131z] XFAIL
+test_h02_huge_id_is_client_error[/api/students/{id}] XFAIL
+test_h02_huge_id_is_client_error[/pano?ogrenci_id={id}] XFAIL
+test_h03_same_slot_in_other_spelling_conflicts XFAIL
+test_h04_ai_and_screens_use_same_latest_term XFAIL
+test_h05_circular_prerequisite_is_rejected XFAIL
+test_h06_null_required_field_is_validation_error XFAIL
+================== 18 passed, 8 xfailed, 1 warning in 15.63s ==================
+```

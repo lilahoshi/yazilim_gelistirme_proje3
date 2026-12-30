@@ -254,7 +254,7 @@ def test_saved_plan_is_rechecked_when_term_limit_drops(client):
     assert "11/10" in page and "1 AKTS fazla" in page
 
 
-# --- Bilinen hatalar (docs/P3-12_ENTEGRASYON_TEST_KAYDI.md) ------------------
+# --- Bilinen hatalar (docs/P3-12_ERKEN_ENTEGRASYON_TEST_RAPORU.md) ------------------
 # strict=True: hata düzelince test "XPASS" ile kırılır; o zaman xfail işareti silinmelidir.
 
 
