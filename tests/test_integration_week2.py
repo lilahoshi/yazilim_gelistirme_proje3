@@ -254,15 +254,9 @@ def test_saved_plan_is_rechecked_when_term_limit_drops(client):
     assert "11/10" in page and "1 AKTS fazla" in page
 
 
-# --- Bilinen hatalar (docs/P3-12_ERKEN_ENTEGRASYON_TEST_RAPORU.md) ------------------
-# strict=True: hata düzelince test "XPASS" ile kırılır; o zaman xfail işareti silinmelidir.
+# --- Regresyon testleri (docs/P3-12_ERKEN_ENTEGRASYON_TEST_RAPORU.md: H-01 – H-06) ---
 
 
-def _known_bug(code, reason):
-    return pytest.mark.xfail(strict=True, reason=f"{code}: {reason}")
-
-
-@_known_bug("H-01", "Türkçe yazılan başarısız sonuç 'geçti' sayılıyor")
 @pytest.mark.parametrize("result", ["kaldı", "Başarısız"])
 def test_h01_turkish_failing_result_does_not_unlock_prerequisite(client, result):
     student = _student_id(client, "ogrenci_02")
@@ -291,7 +285,6 @@ def test_h03_same_slot_in_other_spelling_conflicts(client):
         assert _validate(client, student, ["BIL201", "SEC299"])["rule_codes"] == ["K-04"]
 
 
-@_known_bug("H-04", "AI servisi son dönemi eklenme sırasına göre seçiyor, ekranlar takvime göre")
 def test_h04_ai_and_screens_use_same_latest_term(client):
     latest = _create(client, "/api/terms", yil=2027, ad="yaz")["id"]
     _create(client, "/api/terms", yil=2027, ad="guz")
